@@ -243,6 +243,7 @@ final class CompanionAppState: ObservableObject {
             return self.glance.isPresented ? self.glance.habits : self.habitsService
         }
     )
+    private(set) lazy var glanceWellbeing = GlanceWellbeingModel(daemonConnection: daemonConnection)
     private(set) lazy var issueCreator = IssueCreatorModel(
         daemonConnection: daemonConnection,
         issueCreationService: issueCreationService,

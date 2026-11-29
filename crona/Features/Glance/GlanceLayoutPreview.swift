@@ -8,7 +8,7 @@ enum GlanceLayoutMetrics {
         switch widget {
         case .issues, .habits: 260
         case .calendar: 132
-        case .wellbeing: 108
+        case .wellbeing: 180
         case .summary: 232
         case .selection: 0
         }
@@ -118,7 +118,15 @@ struct GlanceLayoutPreview: View {
         case .selection:
             EmptyView()
         case .wellbeing:
-            Text("No check-in yet").foregroundStyle(.secondary)
+            Text("7-day averages").font(.subheadline.weight(.semibold))
+            HStack(spacing: 8) {
+                ForEach(GlanceWellbeingPresentation(checkIn: nil,
+                    rollup: CronaWellbeingRollup(averageMood: 3.5, averageEnergy: 4,
+                        averageSleepHours: 7.5, averageScreenTimeMinutes: 120),
+                    settings: CronaCoreSettings()).metrics) { metric in
+                    GlanceWellbeingGauge(metric: metric)
+                }
+            }
         case .summary:
             HStack {
                 ForEach(["Score", "Worked", "Issues", "Habits"], id: \.self) { title in

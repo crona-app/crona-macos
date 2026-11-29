@@ -58,6 +58,8 @@ struct CronaCoreSettings: Codable, Equatable {
     let restSpecificDates: [String]
     let dateDisplayPreset: String
     let dateDisplayFormat: String
+    let sleepTargetMinutes: Int
+    let screenTimeLimitMinutes: Int
 
     init(
         awayModeEnabled: Bool = false,
@@ -66,7 +68,9 @@ struct CronaCoreSettings: Codable, Equatable {
         restWeekdays: [Int] = [],
         restSpecificDates: [String] = [],
         dateDisplayPreset: String = "iso",
-        dateDisplayFormat: String = ""
+        dateDisplayFormat: String = "",
+        sleepTargetMinutes: Int = 480,
+        screenTimeLimitMinutes: Int = 240
     ) {
         self.awayModeEnabled = awayModeEnabled
         self.awayDates = awayDates
@@ -75,10 +79,14 @@ struct CronaCoreSettings: Codable, Equatable {
         self.restSpecificDates = restSpecificDates
         self.dateDisplayPreset = dateDisplayPreset
         self.dateDisplayFormat = dateDisplayFormat
+        self.sleepTargetMinutes = sleepTargetMinutes
+        self.screenTimeLimitMinutes = screenTimeLimitMinutes
     }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        sleepTargetMinutes = try values.decodeIfPresent(Int.self, forKey: .sleepTargetMinutes) ?? 480
+        screenTimeLimitMinutes = try values.decodeIfPresent(Int.self, forKey: .screenTimeLimitMinutes) ?? 240
         awayModeEnabled = try values.decodeIfPresent(Bool.self, forKey: .awayModeEnabled) ?? false
         weekStart = try values.decodeIfPresent(String.self, forKey: .weekStart) ?? "monday"
         awayDates = try values.decodeIfPresent([String].self, forKey: .awayDates) ?? []
@@ -98,6 +106,7 @@ struct CronaCoreSettings: Codable, Equatable {
         case restSpecificDates
         case dateDisplayPreset
         case dateDisplayFormat
+        case sleepTargetMinutes, screenTimeLimitMinutes
     }
 
     func isConfiguredRestDate(_ date: String) -> Bool {
