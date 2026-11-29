@@ -205,9 +205,9 @@ final class GlanceModel: ObservableObject {
     }
 
     func importCapture() async {
-        guard day.isToday else { error = "Return to Today to capture issues."; return }
-        guard !isSelectedDayAway else { error = "Turn off Away Mode before capturing issues."; return }
-        guard !conflict else { error = "Finish the open Crona flow before capturing issues."; return }
+        guard day.isToday else { error = "Return to Today to bulk add issues."; return }
+        guard !isSelectedDayAway else { error = "Turn off Away Mode before bulk adding issues."; return }
+        guard !conflict else { error = "Finish the open Crona flow before bulk adding issues."; return }
         let openedGeneration = generation
         if await capture.importAll(), openedGeneration == generation { showsCapture = false }
     }

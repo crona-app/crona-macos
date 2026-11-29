@@ -358,8 +358,8 @@ struct IdleFocusView: View {
                         .contentShape(RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(GlassPressButtonStyle())
-                .help("Capture issues")
-                .accessibilityLabel("Capture issues")
+                .help("Bulk Add Issues")
+                .accessibilityLabel("Bulk Add Issues")
             }
             .fixedSize(horizontal: false, vertical: true)
 

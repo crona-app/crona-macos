@@ -43,20 +43,6 @@ struct GlanceView: View {
     private var content: some View {
         VStack(spacing: 16) {
             GlanceHeader(state: appState, model: model)
-            if !appState.hasActiveFocusSession && day.isToday && !model.isSelectedDayAway {
-                HStack {
-                    Spacer()
-                    Button {
-                        Task { await model.setAwayMode(true) }
-                    } label: {
-                        Label("Mark Today as Away", systemImage: "figure.walk")
-                    }
-                    .buttonStyle(GlanceButtonStyle())
-                    .disabled(!model.canChangeAwayMode || coreSettings.isSaving)
-                    Button { model.prepare() } label: { Label("Quick Session", systemImage: "timer") }
-                        .buttonStyle(GlanceButtonStyle(prominent: true))
-                }
-            }
             if appState.daemonConnection.connectionState != .connected {
                 HStack {
                     Label("Disconnected · showing cached day data", systemImage: "wifi.slash")

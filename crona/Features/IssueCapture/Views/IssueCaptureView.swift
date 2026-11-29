@@ -49,7 +49,7 @@ struct IssueCaptureView: View {
                 .disabled(issueCapture.isImporting)
                 .accessibilityLabel("Back")
 
-                Text("Capture Issues")
+                Text("Bulk Add Issues")
                     .font(.headline)
                     .foregroundStyle(PopupVisualTheme.primaryText)
 

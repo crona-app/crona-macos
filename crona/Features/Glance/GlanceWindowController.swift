@@ -56,10 +56,16 @@ final class GlanceWindowController: GlanceWindowPresenting {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in self?.panel?.orderFrontRegardless() }
         }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak model, weak panel] event in
-            guard event.keyCode == 53, event.window === panel else { return event }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak appState, weak model, weak panel] event in
+            guard let panel, event.window === panel else { return event }
+            if event.keyCode != 53 {
+                guard let appState, let model else { return event }
+                let isEditing = panel.firstResponder is NSTextView || panel.firstResponder is NSTextField
+                return GlanceKeyboardActions.handle(event, state: appState, model: model,
+                    isEditing: isEditing) ? nil : event
+            }
             // The capture editor handles its own Escape (autocomplete first, then closing the card).
-            if panel?.firstResponder is NSTextView, model?.showsCapture == true { return event }
+            if panel.firstResponder is NSTextView, model?.showsCapture == true { return event }
             Task { @MainActor in model?.handleEscape() }
             return nil
         }
