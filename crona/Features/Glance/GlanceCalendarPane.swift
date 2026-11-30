@@ -4,7 +4,8 @@ struct GlanceCalendarPane: View {
     @ObservedObject var day: PopoverDayModel
     @ObservedObject var stats: PopoverStatsService
     let today: String
-    let settings: CronaCoreSettings
+    @ObservedObject var coreSettings: CoreSettingsService
+    private var settings: CronaCoreSettings { coreSettings.settings }
     @State private var showsMonth = false
     @State private var month: Date = Date()
 
@@ -62,7 +63,8 @@ struct GlanceCalendarPane: View {
                 }
                 ForEach(visibleDays, id: \.self) { date in
                     let key = CronaCalendarDate.string(from: date)
-                    let score = stats.cachedSnapshot(for: key)?.focusScore?.score
+                    let presentation = CalendarDayPresentation(metric: settings.calendarMetric,
+                        snapshot: stats.cachedSnapshot(for: key))
                     let selected = key == day.selectedDate
                     Button { day.select(key) } label: {
                         VStack(spacing: 3) {
@@ -70,21 +72,17 @@ struct GlanceCalendarPane: View {
                                 Text("\(calendar.component(.day, from: date))").font(.caption2.bold())
                                 if settings.isHistoricalAwayDate(key) { Image(systemName: "figure.walk").font(.system(size: 8)) }
                             }
-                            ZStack {
-                                Circle().stroke(.secondary.opacity(0.15), lineWidth: 3)
-                                if let score {
-                                    Circle().trim(from: 0, to: CGFloat(score) / 100)
-                                        .stroke(score >= 70 ? PopupVisualTheme.semantic(.success) : PopupVisualTheme.semantic(.focus), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                                        .rotationEffect(.degrees(-90))
-                                    Text("\(score)").font(.system(size: 8, weight: .semibold))
-                                }
-                            }.frame(width: 22, height: 22)
+                            CalendarMetricView(presentation: presentation)
                         }.frame(maxWidth: .infinity).padding(.vertical, 5)
+                            .background {
+                                CalendarHeatmap(intensity: key <= today ? presentation.intensity : nil,
+                                    enabled: settings.calendarHeatmap, metric: settings.calendarMetric)
+                            }
                             .background(selected ? PopupVisualTheme.selectedControlBackground : .clear, in: RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(key == today ? PopupVisualTheme.semantic(.focus) : .clear))
                             .opacity(!showsMonth || calendar.isDate(date, equalTo: month, toGranularity: .month) ? 1 : 0.35)
                     }.buttonStyle(.plain).disabled(key > today)
-                        .accessibilityLabel("\(key), score \(score.map(String.init) ?? "unavailable")")
+                        .accessibilityLabel("\(key), \(presentation.accessibilityValue)\(settings.isHistoricalAwayDate(key) ? ", Away" : "")")
                 }
             }
         }

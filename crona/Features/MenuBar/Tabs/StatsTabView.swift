@@ -2,14 +2,16 @@ import AppKit
 import SwiftUI
 
 struct StatsTabView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var appState: CompanionAppState
     @ObservedObject private var statsService: PopoverStatsService
+    @ObservedObject private var coreSettings: CoreSettingsService
     @ObservedObject private var dailyFocusService: DailyFocusService
     @ObservedObject private var systemGlass = SystemGlassSettings.shared
-    @Namespace private var calendarTransition
 
     init(appState: CompanionAppState) {
         self.appState = appState
+        self.coreSettings = appState.coreSettingsService
         self._statsService = ObservedObject(wrappedValue: appState.popoverStatsService)
         self._dailyFocusService = ObservedObject(wrappedValue: appState.dailyFocusService)
     }
@@ -270,7 +272,8 @@ struct StatsTabView: View {
         let cached = isInDisplayedMonth ? date.flatMap {
             appState.popoverStatsService.cachedSnapshot(for: calendarDateString(for: $0))
         } : nil
-        let score = cached?.focusScore?.score
+        let presentation = CalendarDayPresentation(metric: coreSettings.settings.calendarMetric,
+            snapshot: cached)
         let isAway =
             date.map {
                 appState.coreSettingsService.isHistoricalAwayDate(calendarDateString(for: $0))
@@ -280,14 +283,8 @@ struct StatsTabView: View {
             tileFill = AnyShapeStyle(PopupVisualTheme.primaryText.opacity(0.025))
         } else if isAway {
             tileFill = AnyShapeStyle(PopupVisualTheme.semantic(.success).opacity(0.055))
-        } else if let score {
-            tileFill = AnyShapeStyle(
-                LinearGradient(
-                    colors: calendarHeatMapColors(score),
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
+        } else if coreSettings.settings.calendarHeatmap, let intensity = presentation.intensity {
+            tileFill = AnyShapeStyle(CalendarHeatmap.fill(intensity: intensity, metric: coreSettings.settings.calendarMetric, colorScheme: colorScheme))
         } else {
             tileFill = AnyShapeStyle(PopupVisualTheme.primaryText.opacity(0.05))
         }
@@ -325,44 +322,8 @@ struct StatsTabView: View {
 
                 Spacer(minLength: 0)
 
-                if let score {
-                    let scoreRing = ZStack {
-                        ZStack {
-                            Circle()
-                                .trim(from: 0.15, to: 0.85)
-                                .stroke(PopupVisualTheme.primaryText.opacity(0.12), lineWidth: 3.5)
-                            Circle()
-                                .trim(
-                                    from: 0.15, to: 0.15 + 0.7 * min(1, max(0, Double(score) / 100))
-                                )
-                                .stroke(
-                                    LinearGradient(
-                                        colors: calendarScoreColors(score),
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ),
-                                    style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
-                                )
-                        }
-                        .rotationEffect(.degrees(180))
-
-                        Text("\(score)")
-                            .font(.caption2.weight(.bold).monospacedDigit())
-                            .foregroundStyle(
-                                selected
-                                    ? PopupVisualTheme.selectedControlText
-                                    : PopupVisualTheme.primaryText
-                            )
-                    }
-                    .frame(width: 25, height: 22)
-                    .frame(maxWidth: .infinity)
-
-                    if selected {
-                        scoreRing
-                            .matchedGeometryEffect(id: "stats-score-ring", in: calendarTransition)
-                    } else {
-                        scoreRing
-                    }
+                if presentation.intensity != nil {
+                    CalendarMetricView(presentation: presentation).frame(maxWidth: .infinity)
                 } else if isAway {
                     Text("Away")
                         .font(.caption2.weight(.semibold))
@@ -416,8 +377,8 @@ struct StatsTabView: View {
                     isAway: isAway,
                     isToday: isToday,
                     isSelected: selected,
-                    score: score
-                )
+                    score: nil
+                ) + ", " + presentation.accessibilityValue
             } ?? "Empty calendar day"
         )
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -481,21 +442,6 @@ struct StatsTabView: View {
         formatter.timeZone = TimeZone.current
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: date)
-    }
-
-    private func calendarScoreColors(_ score: Int) -> [Color] {
-        switch score {
-        case 80...:
-            return [PopupVisualTheme.semantic(.success), PopupVisualTheme.semantic(.focus)]
-        case 50..<80:
-            return [PopupVisualTheme.semantic(.focus), PopupVisualTheme.semantic(.warning)]
-        default:
-            return [PopupVisualTheme.semantic(.warning), PopupVisualTheme.semantic(.breakTime)]
-        }
-    }
-
-    private func calendarHeatMapColors(_ score: Int) -> [Color] {
-        calendarScoreColors(score).map { $0.opacity(0.12) }
     }
 
     private func displayDate(_ date: String) -> String {

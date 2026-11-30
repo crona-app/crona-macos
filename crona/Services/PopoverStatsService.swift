@@ -248,43 +248,14 @@ final class PopoverStatsService: ObservableObject {
     func prefetchCalendarDates(_ dates: [String]) async {
         cache.protectedDates = [selectedDate, todayDate]
         let activity = activityGeneration
-        guard let start = dates.first, let end = dates.last else { return }
-
-        do {
-            let range = try await daemonConnection.withClient {
-                try await $0.dashboardFocusScoreRange(start: start, end: end)
-            }
-            guard activity == activityGeneration else { return }
-            for day in range where dates.contains(day.date) {
-                var snapshot = cache[day.date] ?? PopoverStatsSnapshot(date: day.date)
-                if day.hasData {
-                    snapshot.focusScore = CronaFocusScoreSummary(
-                        startDate: day.date,
-                        endDate: day.date,
-                        score: day.score,
-                        level: day.level,
-                        reason: day.reason,
-                        workedSeconds: 0,
-                        restSeconds: 0,
-                        sessionCount: 0,
-                        focusDays: 0,
-                        days: 1,
-                        targetWorkedSeconds: 0
-                    )
-                    snapshot.scoreMessage = Self.message(for: day.reason)
-                } else {
-                    snapshot.focusScore = nil
-                    snapshot.scoreMessage = ""
-                }
-                snapshot.isConnected = true
-                snapshot.isLoading = false
-                snapshot.lastErrorDescription = nil
-                cache[day.date] = snapshot
-            }
-            calendarCacheRevision += 1
-        } catch {
-            logger.debug("Calendar range prefetch failed: \(error.localizedDescription, privacy: .private)")
+        let loaded = await CalendarActivityLoader.load(connection: daemonConnection, dates: dates) {
+            Dictionary(uniqueKeysWithValues: Set(dates).compactMap { date in
+                self.cache[date].map { (date, $0) }
+            })
         }
+        guard activity == activityGeneration else { return }
+        for (date, snapshot) in loaded { cache[date] = snapshot }
+        calendarCacheRevision += 1
     }
 
     func refreshTodayMetrics() async {

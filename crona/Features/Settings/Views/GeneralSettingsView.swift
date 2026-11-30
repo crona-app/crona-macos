@@ -55,6 +55,7 @@ struct GeneralSettingsView: View {
             }
 
             DateDisplaySettingsCard(appState: appState)
+            CalendarSettingsCard(service: appState.coreSettingsService, connection: appState.daemonConnection)
 
             SettingsCard("Menu") {
                 SettingsToggleRow(

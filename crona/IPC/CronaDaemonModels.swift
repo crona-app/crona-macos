@@ -60,6 +60,8 @@ struct CronaCoreSettings: Codable, Equatable {
     let dateDisplayFormat: String
     let sleepTargetMinutes: Int
     let screenTimeLimitMinutes: Int
+    let calendarHeatmap: Bool
+    let calendarMetric: CalendarMetric
 
     init(
         awayModeEnabled: Bool = false,
@@ -70,7 +72,9 @@ struct CronaCoreSettings: Codable, Equatable {
         dateDisplayPreset: String = "iso",
         dateDisplayFormat: String = "",
         sleepTargetMinutes: Int = 480,
-        screenTimeLimitMinutes: Int = 240
+        screenTimeLimitMinutes: Int = 240,
+        calendarHeatmap: Bool = false,
+        calendarMetric: CalendarMetric = .focusScore
     ) {
         self.awayModeEnabled = awayModeEnabled
         self.awayDates = awayDates
@@ -81,10 +85,15 @@ struct CronaCoreSettings: Codable, Equatable {
         self.dateDisplayFormat = dateDisplayFormat
         self.sleepTargetMinutes = sleepTargetMinutes
         self.screenTimeLimitMinutes = screenTimeLimitMinutes
+        self.calendarHeatmap = calendarHeatmap
+        self.calendarMetric = calendarMetric
     }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        calendarHeatmap = try values.decodeIfPresent(Bool.self, forKey: .calendarHeatmap) ?? false
+        calendarMetric = (try values.decodeIfPresent(String.self, forKey: .calendarMetric))
+            .flatMap(CalendarMetric.init(rawValue:)) ?? .focusScore
         sleepTargetMinutes = try values.decodeIfPresent(Int.self, forKey: .sleepTargetMinutes) ?? 480
         screenTimeLimitMinutes = try values.decodeIfPresent(Int.self, forKey: .screenTimeLimitMinutes) ?? 240
         awayModeEnabled = try values.decodeIfPresent(Bool.self, forKey: .awayModeEnabled) ?? false
@@ -107,6 +116,7 @@ struct CronaCoreSettings: Codable, Equatable {
         case dateDisplayPreset
         case dateDisplayFormat
         case sleepTargetMinutes, screenTimeLimitMinutes
+        case calendarHeatmap, calendarMetric
     }
 
     func isConfiguredRestDate(_ date: String) -> Bool {

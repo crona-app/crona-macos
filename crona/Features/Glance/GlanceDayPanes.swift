@@ -67,7 +67,7 @@ struct GlanceDayPanes: View {
             pane("Calendar") {
                 GlanceCalendarPane(day: day, stats: stats,
                     today: state.daemonConnection.currentDate.isEmpty ? DailyFocusService.todayString() : state.daemonConnection.currentDate,
-                    settings: state.coreSettingsService.settings)
+                    coreSettings: state.coreSettingsService)
             }
         case .summary:
             pane("Day Summary") {

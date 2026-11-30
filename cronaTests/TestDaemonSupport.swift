@@ -69,6 +69,8 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
     var failStatusChange = false
     var failStart = false
     var suspendStart = false
+    var calendarHeatmapFixture = false
+    var calendarMetricFixture = "focus_score"
     var awayModeEnabled = false
     var restSpecificDatesFixture: [String] = []
     var awayDatesFixture: [String] = []
@@ -204,11 +206,18 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
             result = ["ok": true]
         case "settings.get_all":
             var local: [String: Any] = [
+                "calendarHeatmap": calendarHeatmapFixture, "calendarMetric": calendarMetricFixture,
                 "awayModeEnabled": awayModeEnabled, "awayDates": awayDatesFixture,
                 "restSpecificDates": restSpecificDatesFixture
             ]
             if let tagFiltersFixture { local["tagFilters"] = tagFiltersFixture }
             result = ["local": local]
+        case "settings.patch" where probe.params["key"]?.stringValue == "calendarHeatmap":
+            calendarHeatmapFixture = probe.params["value"]?.boolValue ?? false
+            result = ["ok": true]
+        case "settings.patch" where probe.params["key"]?.stringValue == "calendarMetric":
+            calendarMetricFixture = probe.params["value"]?.stringValue ?? "focus_score"
+            result = ["ok": true]
         case "settings.patch" where probe.params["key"]?.stringValue == "tagFilters":
             if case let .object(values)? = probe.params["value"] {
                 tagFiltersFixture = values.compactMapValues(\.stringValue)
