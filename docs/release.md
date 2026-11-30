@@ -61,9 +61,9 @@ Generate the Sparkle key pair once with Sparkle's `generate_keys` tool. Store th
 
 ## 1.1.0 beta preparation
 
-The next tag is `v1.1.0-beta.8`. Xcode uses marketing version `1.1.0` and build `26` for the app and test targets. The release workflow injects `1.1.0-beta.8` as the semantic release version from the tag. Build `26` follows beta.7's build `25` to preserve Sparkle appcast ordering.
+The next release is `v1.1.0-beta.9`. Xcode uses marketing version `1.1.0` and build `27` for the app and test targets. The release workflow injects `1.1.0-beta.9` as the semantic release version from the tag. Build `27` follows beta.8's build `26` to preserve Sparkle appcast ordering.
 
-See the [beta.8 release notes](release-notes/v1.1.0-beta.8.md) and [changelog](changelog.md). Daemon protocol compatibility remains at `1.7`. The fix for extending a Pomodoro after its final break requires a daemon build that includes the timer fix.
+See the [beta.9 release notes](release-notes/v1.1.0-beta.9.md) and [changelog](changelog.md). This beta requires daemon protocol `1.8` for shared calendar heatmap and metric settings.
 
 ## Cutting a Release
 

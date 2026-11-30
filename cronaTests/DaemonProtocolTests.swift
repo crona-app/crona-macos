@@ -3,6 +3,12 @@ import XCTest
 
 @MainActor
 final class DaemonProtocolTests: DaemonTestCase {
+    func testCalendarSettingsRequireProtocol18() {
+        XCTAssertEqual(CronaProtocolVersion.current.rawValue, "1.8")
+        XCTAssertTrue(CronaProtocolVersion(rawValue: "1.8").isCompatibleWithCurrent)
+        XCTAssertFalse(CronaProtocolVersion(rawValue: "1.7").isCompatibleWithCurrent)
+    }
+
     func testManualSessionRequestEncodesDaemonWireKeys() throws {
         let request = CronaManualSessionLogRequest(
             issueID: 42,
