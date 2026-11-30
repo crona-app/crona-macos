@@ -5,7 +5,15 @@ struct CalendarMetricView: View {
 
     var body: some View {
         Group {
-            if presentation.metric == .focusScore {
+            if presentation.isAway {
+                HStack(spacing: 2) {
+                    Image(systemName: "figure.walk").font(.system(size: 8, weight: .semibold))
+                    Text("Away").font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundStyle(PopupVisualTheme.semantic(.success))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 22)
+            } else if presentation.metric == .focusScore {
                 ZStack {
                     Circle().stroke(.secondary.opacity(0.15), lineWidth: 3)
                     if let fraction = presentation.intensity {
@@ -23,6 +31,7 @@ struct CalendarMetricView: View {
                     .frame(maxWidth: .infinity, minHeight: 22)
             }
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(presentation.accessibilityValue)
         .help(presentation.accessibilityValue)
     }

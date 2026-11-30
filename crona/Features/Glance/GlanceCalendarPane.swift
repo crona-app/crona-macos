@@ -63,26 +63,31 @@ struct GlanceCalendarPane: View {
                 }
                 ForEach(visibleDays, id: \.self) { date in
                     let key = CronaCalendarDate.string(from: date)
+                    let isAway = CalendarDayPresentation.isAway(date: key, today: today, settings: settings)
                     let presentation = CalendarDayPresentation(metric: settings.calendarMetric,
-                        snapshot: stats.cachedSnapshot(for: key))
+                        snapshot: stats.cachedSnapshot(for: key), isAway: isAway)
                     let selected = key == day.selectedDate
                     Button { day.select(key) } label: {
                         VStack(spacing: 3) {
                             HStack(spacing: 1) {
                                 Text("\(calendar.component(.day, from: date))").font(.caption2.bold())
-                                if settings.isHistoricalAwayDate(key) { Image(systemName: "figure.walk").font(.system(size: 8)) }
                             }
                             CalendarMetricView(presentation: presentation)
                         }.frame(maxWidth: .infinity).padding(.vertical, 5)
                             .background {
-                                CalendarHeatmap(intensity: key <= today ? presentation.intensity : nil,
-                                    enabled: settings.calendarHeatmap, metric: settings.calendarMetric)
+                                if isAway {
+                                    RoundedRectangle(cornerRadius: 8)
+                                        .fill(PopupVisualTheme.semantic(.success).opacity(0.12))
+                                } else {
+                                    CalendarHeatmap(intensity: key <= today ? presentation.intensity : nil,
+                                        enabled: settings.calendarHeatmap, metric: settings.calendarMetric)
+                                }
                             }
                             .background(selected ? PopupVisualTheme.selectedControlBackground : .clear, in: RoundedRectangle(cornerRadius: 8))
                             .overlay(RoundedRectangle(cornerRadius: 8).stroke(key == today ? PopupVisualTheme.semantic(.focus) : .clear))
                             .opacity(!showsMonth || calendar.isDate(date, equalTo: month, toGranularity: .month) ? 1 : 0.35)
                     }.buttonStyle(.plain).disabled(key > today)
-                        .accessibilityLabel("\(key), \(presentation.accessibilityValue)\(settings.isHistoricalAwayDate(key) ? ", Away" : "")")
+                        .accessibilityLabel("\(key), \(presentation.accessibilityValue)")
                 }
             }
         }

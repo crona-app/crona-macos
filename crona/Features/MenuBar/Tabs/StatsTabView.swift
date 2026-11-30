@@ -272,17 +272,16 @@ struct StatsTabView: View {
         let cached = isInDisplayedMonth ? date.flatMap {
             appState.popoverStatsService.cachedSnapshot(for: calendarDateString(for: $0))
         } : nil
+        let isAway = dateString.map {
+            CalendarDayPresentation.isAway(date: $0, today: todayString, settings: coreSettings.settings)
+        } ?? false
         let presentation = CalendarDayPresentation(metric: coreSettings.settings.calendarMetric,
-            snapshot: cached)
-        let isAway =
-            date.map {
-                appState.coreSettingsService.isHistoricalAwayDate(calendarDateString(for: $0))
-            } ?? false
+            snapshot: cached, isAway: isAway)
         let tileFill: AnyShapeStyle
         if isFuture {
             tileFill = AnyShapeStyle(PopupVisualTheme.primaryText.opacity(0.025))
         } else if isAway {
-            tileFill = AnyShapeStyle(PopupVisualTheme.semantic(.success).opacity(0.055))
+            tileFill = AnyShapeStyle(PopupVisualTheme.semantic(.success).opacity(0.12))
         } else if coreSettings.settings.calendarHeatmap, let intensity = presentation.intensity {
             tileFill = AnyShapeStyle(CalendarHeatmap.fill(intensity: intensity, metric: coreSettings.settings.calendarMetric, colorScheme: colorScheme))
         } else {
@@ -308,10 +307,6 @@ struct StatsTabView: View {
                             .font(.caption2.weight(.bold).monospacedDigit())
                     }
                     Spacer(minLength: 0)
-                    if isAway {
-                        Image(systemName: "figure.walk")
-                            .font(.system(size: 8, weight: .semibold))
-                    }
                 }
                 .foregroundStyle(
                     isAway
@@ -322,13 +317,8 @@ struct StatsTabView: View {
 
                 Spacer(minLength: 0)
 
-                if presentation.intensity != nil {
+                if presentation.isAway || presentation.intensity != nil {
                     CalendarMetricView(presentation: presentation).frame(maxWidth: .infinity)
-                } else if isAway {
-                    Text("Away")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(PopupVisualTheme.semantic(.success).opacity(0.9))
-                        .frame(maxWidth: .infinity)
                 } else if cached == nil && !isFuture && date != nil {
                     ProgressView()
                         .controlSize(.mini)
@@ -378,7 +368,7 @@ struct StatsTabView: View {
                     isToday: isToday,
                     isSelected: selected,
                     score: nil
-                ) + ", " + presentation.accessibilityValue
+                ) + (isAway ? "" : ", " + presentation.accessibilityValue)
             } ?? "Empty calendar day"
         )
         .accessibilityAddTraits(selected ? .isSelected : [])

@@ -20,6 +20,10 @@ All notable changes to **Crona for macOS** are documented here.
 - Use a continuous worked-time heatmap: progressive green through eight hours, yellow at sixteen, and red at twenty-four, with stronger short-day contrast.
 - Require daemon protocol `1.8` for shared calendar heatmap and metric settings.
 
+### Fixed
+
+- Show Away calendar dates with a walking icon, Away label, and a distinct green background, without scores, worked time, or activity shading, even when cached data exists.
+
 ## [1.1.0-beta.8] - 2026-11-26
 
 ### Added
