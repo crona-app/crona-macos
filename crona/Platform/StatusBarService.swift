@@ -212,12 +212,13 @@ final class StatusBarService: NSObject {
             todayWorkedSeconds: appState.popoverStatsService.todayWorkedSeconds,
             todayMetrics: appState.popoverStatsService.todayMetrics,
             todayFocusScore: appState.popoverStatsService.todayFocusScore,
-            now: now
+            now: now,
+            isAway: appState.todayIsAway
         )
-        let displayMode = appState.preferences.preferences.menuBarDisplayMode
         let iconState = resolvedIconState(for: model, now: now)
+        let displayMode = iconState.displayMode(preferred: appState.preferences.preferences.menuBarDisplayMode)
         // While a timer runs, the update shows as a dot beside its progress ring.
-        let showsUpdateDot = iconState.isProgressState && appState.appUpdateService.showsUpdatePrompt
+        let showsUpdateDot = (iconState.isProgressState || iconState == .away) && appState.appUpdateService.showsUpdatePrompt
 
         if lastRenderedDisplayMode != displayMode {
             switch displayMode {
@@ -295,14 +296,15 @@ final class StatusBarService: NSObject {
         if let completedSessionID,
            completedSessionID == snapshot.sessionID,
            snapshot.hardLimitExpired {
-            return .idle
+            return appState?.todayIsAway == true ? .away : .idle
         }
 
         let resolvedState = MenuBarIconState.resolve(
             connectionState: connectionState,
             timerSnapshot: snapshot,
             now: now,
-            includeCompletion: true
+            includeCompletion: true,
+            isAway: appState?.todayIsAway == true
         )
         if resolvedState == .idle, appState?.appUpdateService.showsUpdatePrompt == true {
             return .updateAvailable

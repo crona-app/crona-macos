@@ -3,6 +3,7 @@ import CoreGraphics
 
 enum MenuBarIconState: Equatable {
     case idle
+    case away
     case focus(progress: Double)
     case paused(progress: Double)
     case breakTime(progress: Double?)
@@ -16,7 +17,8 @@ enum MenuBarIconState: Equatable {
         connectionState: CompanionConnectionState,
         timerSnapshot: TimerSnapshot,
         now: Date = Date(),
-        includeCompletion: Bool = true
+        includeCompletion: Bool = true,
+        isAway: Bool = false
     ) -> Self {
         switch connectionState {
         case .error, .incompatible:
@@ -29,9 +31,9 @@ enum MenuBarIconState: Equatable {
             break
         }
 
-        guard timerSnapshot.sessionID != nil else { return .idle }
+        guard timerSnapshot.sessionID != nil else { return isAway ? .away : .idle }
         if timerSnapshot.hardLimitExpired {
-            return includeCompletion ? .completed : .idle
+            return includeCompletion ? .completed : (isAway ? .away : .idle)
         }
 
         let presentation = TimerPresentation.from(timerSnapshot, at: now)
@@ -46,11 +48,16 @@ enum MenuBarIconState: Equatable {
         return .focus(progress: progress)
     }
 
+    /// Away stays identifiable even when the normal idle display is text-only.
+    func displayMode(preferred: MenuBarDisplayMode) -> MenuBarDisplayMode {
+        self == .away && preferred == .textOnly ? .iconAndText : preferred
+    }
+
     var isProgressState: Bool {
         switch self {
         case .focus, .paused, .breakTime:
             return true
-        case .idle, .connecting, .offline, .error, .completed, .updateAvailable:
+        case .idle, .away, .connecting, .offline, .error, .completed, .updateAvailable:
             return false
         }
     }
@@ -59,6 +66,8 @@ enum MenuBarIconState: Equatable {
         switch self {
         case .idle:
             return "Crona - Idle"
+        case .away:
+            return "Crona - Away"
         case .focus:
             return "Crona - Focus session"
         case .paused:
@@ -150,6 +159,10 @@ struct CronaMenuBarIconRenderer {
         switch state {
         case .idle:
             stroke(context, path: path, width: Self.strokeWidth, alpha: 1)
+        case .away:
+            let symbol = NSImage(systemSymbolName: "figure.walk", accessibilityDescription: "Away")?
+                .withSymbolConfiguration(.init(pointSize: 15, weight: .medium))
+            symbol?.draw(in: NSRect(x: 3, y: 1, width: 12, height: 16))
         case .focus(let progress):
             drawProgress(context, path: path, progress: progress)
         case .paused(let progress):
@@ -316,6 +329,8 @@ struct CronaMenuBarIconRenderer {
             return "connecting-\(quantizedPhase(connectingPhase))"
         case .idle:
             return "idle"
+        case .away:
+            return "away"
         case .offline:
             return "offline"
         case .error:

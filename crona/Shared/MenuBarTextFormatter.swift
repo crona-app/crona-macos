@@ -8,7 +8,8 @@ enum MenuBarTextFormatter {
         todayWorkedSeconds: Int? = nil,
         todayMetrics: CronaDailyMetricsDay? = nil,
         todayFocusScore: CronaFocusScoreSummary? = nil,
-        now: Date = Date()
+        now: Date = Date(),
+        isAway: Bool = false
     ) -> String {
         guard preferences.menuBarDisplayMode.showsText else {
             return ""
@@ -26,6 +27,7 @@ enum MenuBarTextFormatter {
                 style: preferences.menuBarTimeFormat
             )
         default:
+            if isAway { return "Away" }
             switch preferences.menuBarIdleTextMode {
             case .idle:
                 return "Idle"
