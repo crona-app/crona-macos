@@ -63,7 +63,7 @@ Generate the Sparkle key pair once with Sparkle's `generate_keys` tool. Store th
 
 The next release is `v1.1.0-beta.9`. Xcode uses marketing version `1.1.0` and build `27` for the app and test targets. The release workflow injects `1.1.0-beta.9` as the semantic release version from the tag. Build `27` follows beta.8's build `26` to preserve Sparkle appcast ordering.
 
-See the [beta.9 release notes](release-notes/v1.1.0-beta.9.md) and [changelog](changelog.md). This beta requires daemon protocol `1.8` for shared calendar heatmap and metric settings.
+See the [beta.9 release notes](release-notes/v1.1.0-beta.9.md) and [changelog](changelog.md). This beta requires daemon protocol `2.0` for Day Alignment and shared calendar settings.
 
 ## Cutting a Release
 

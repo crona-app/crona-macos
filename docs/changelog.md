@@ -4,6 +4,12 @@ All notable changes to **Crona for macOS** are documented here.
 
 ## Unreleased
 
+### Changed
+
+- Migrate Stats, Glance, calendars, Review and menu-bar score to protocol-2.0 Day Alignment, with separate Alignment/Plan/Rhythm gauges and explicit null-versus-zero states.
+- Keep activity metrics independent, preserve green Away cells and worked-time colors, and leave Review chart gaps for unassessed days.
+- Use daemon `day_alignment_v2` results directly, including unioned overlap and current-settings historical interpretation. Require protocol `2.0`; do not fall back to legacy Focus Score.
+
 ## [1.1.0-beta.9] - 2026-11-30
 
 ### Added

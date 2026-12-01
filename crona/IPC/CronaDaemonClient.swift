@@ -380,10 +380,12 @@ final class CronaDaemonClient {
         )
     }
 
+    /// Legacy API retained for explicit compatibility use; Mac UI uses Day Alignment.
     func dashboardFocusScore(start: String, end: String) async throws -> CronaFocusScoreSummary {
         try await request(method: "dashboard.focus_score", params: AnyEncodable(CronaDashboardSummaryQuery(start: start, end: end, groupBy: nil, repoID: nil, streamID: nil, issueID: nil)))
     }
 
+    /// Legacy API retained for explicit compatibility use; Mac UI uses Day Alignment.
     func dashboardFocusScoreRange(start: String, end: String) async throws -> [CronaFocusScoreRangeDay] {
         try await request(
             method: "dashboard.focus_score_range",
