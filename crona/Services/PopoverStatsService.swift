@@ -4,9 +4,7 @@ import OSLog
 
 struct PopoverStatsSnapshot: Equatable {
     var date = ""
-    var focusScore: CronaFocusScoreSummary?
     var todayMetrics: CronaDailyMetricsDay?
-    var scoreMessage = ""
     var isConnected = false
     var isLoading = false
     var lastErrorDescription: String?
@@ -31,7 +29,6 @@ final class PopoverStatsService: ObservableObject {
     )
     @Published private(set) var todayWorkedSeconds: Int?
     @Published private(set) var todayMetrics: CronaDailyMetricsDay?
-    @Published private(set) var todayFocusScore: CronaFocusScoreSummary?
     @Published private(set) var calendarCacheRevision = 0
     @Published private(set) var calendarAnchorDate: String?
     @Published private(set) var calendarMonthDate: String?
@@ -74,7 +71,6 @@ final class PopoverStatsService: ObservableObject {
             cache.removeAll()
             snapshot = PopoverStatsSnapshot()
             todayMetrics = nil
-            todayFocusScore = nil
             todayWorkedSeconds = nil
             endCalendar()
         }
@@ -105,17 +101,13 @@ final class PopoverStatsService: ObservableObject {
         }
 
         do {
-            async let score = daemonConnection.withClient { try await $0.dashboardFocusScore(start: date, end: date) }
-            async let metrics = daemonConnection.withClient { try await $0.metricsRange(start: date, end: date) }
-            let (focusScore, metricDays) = try await (score, metrics)
+            let metricDays = try await daemonConnection.withClient { try await $0.metricsRange(start: date, end: date) }
             guard generation == refreshGeneration, date == selectedDate else { return }
 
-            let metric = metricDays.first(where: { $0.date == date }) ?? metricDays.first
+            let metric = metricDays.first(where: { $0.date == date })
             let refreshed = PopoverStatsSnapshot(
                 date: date,
-                focusScore: focusScore,
                 todayMetrics: metric,
-                scoreMessage: Self.message(for: focusScore.reason),
                 isConnected: true,
                 isLoading: false,
                 lastErrorDescription: nil
@@ -125,7 +117,6 @@ final class PopoverStatsService: ObservableObject {
             if date == todayDate {
                 todayWorkedSeconds = metric?.workedSeconds
                 todayMetrics = metric
-                todayFocusScore = focusScore
             }
         } catch {
             guard generation == refreshGeneration, date == selectedDate else { return }
@@ -262,60 +253,19 @@ final class PopoverStatsService: ObservableObject {
         cache.protectedDates = [selectedDate, todayDate]
         let activity = activityGeneration
         let today = todayDate
-        async let metricResult = Self.capture {
-            try await self.daemonConnection.withClient {
-                try await $0.metricsRange(start: today, end: today)
-            }
-        }
-        async let focusScoreResult = Self.capture {
-            try await self.daemonConnection.withClient {
-                try await $0.dashboardFocusScore(start: today, end: today)
-            }
-        }
-        let (loadedMetricsResult, loadedFocusScoreResult) = await (metricResult, focusScoreResult)
-        guard activity == activityGeneration else { return }
-        var refreshed = cache[today] ?? PopoverStatsSnapshot(date: today)
-        var loadedAnyValue = false
-
-        switch loadedMetricsResult {
-        case let .success(loadedMetrics):
-            let metric = loadedMetrics.first(where: { $0.date == today }) ?? loadedMetrics.first
+        do {
+            let days = try await daemonConnection.withClient { try await $0.metricsRange(start: today, end: today) }
+            guard activity == activityGeneration, today == todayDate else { return }
+            let metric = days.first { $0.date == today }
             todayWorkedSeconds = metric?.workedSeconds
             todayMetrics = metric
-            refreshed = Self.mergingTodayMetrics(metric, into: refreshed)
-            loadedAnyValue = true
-        case let .failure(error):
-            logger.error("Today metrics endpoint failed: \(error.localizedDescription, privacy: .private)")
-        }
-
-        switch loadedFocusScoreResult {
-        case let .success(loadedFocusScore):
-            todayFocusScore = loadedFocusScore
-            refreshed = Self.mergingTodayFocusScore(loadedFocusScore, into: refreshed)
-            loadedAnyValue = true
-        case let .failure(error):
-            logger.error("Today focus-score endpoint failed: \(error.localizedDescription, privacy: .private)")
-        }
-
-        if loadedAnyValue {
+            var refreshed = Self.mergingTodayMetrics(metric, into: cache[today] ?? PopoverStatsSnapshot(date: today))
             refreshed.isConnected = true
             refreshed.lastErrorDescription = nil
             cache[today] = refreshed
+        } catch {
+            logger.error("Today metrics endpoint failed: \(error.localizedDescription, privacy: .private)")
         }
-    }
-
-    static func mergingCalendarScore(
-        _ score: CronaFocusScoreSummary,
-        into existing: PopoverStatsSnapshot?,
-        date: String
-    ) -> PopoverStatsSnapshot {
-        var snapshot = existing ?? PopoverStatsSnapshot(date: date)
-        snapshot.focusScore = score
-        snapshot.scoreMessage = message(for: score.reason)
-        snapshot.isConnected = true
-        snapshot.isLoading = false
-        snapshot.lastErrorDescription = nil
-        return snapshot
     }
 
     static func mergingTodayMetrics(
@@ -325,26 +275,6 @@ final class PopoverStatsService: ObservableObject {
         var snapshot = existing
         snapshot.todayMetrics = metrics
         return snapshot
-    }
-
-    static func mergingTodayFocusScore(
-        _ score: CronaFocusScoreSummary,
-        into existing: PopoverStatsSnapshot
-    ) -> PopoverStatsSnapshot {
-        var snapshot = existing
-        snapshot.focusScore = score
-        snapshot.scoreMessage = message(for: score.reason)
-        return snapshot
-    }
-
-    private static func capture<T>(
-        _ operation: @escaping () async throws -> T
-    ) async -> Result<T, Error> {
-        do {
-            return .success(try await operation())
-        } catch {
-            return .failure(error)
-        }
     }
 
     func checkInDidChange(date: String) async {
@@ -416,10 +346,6 @@ final class PopoverStatsService: ObservableObject {
         } else {
             snapshot = PopoverStatsSnapshot(date: selectedDate, isLoading: true)
         }
-    }
-
-    private func isCachedFocusScoreLoaded(for date: String) -> Bool {
-        cache[date]?.focusScore != nil
     }
 
     private func isCachedCalendarDateLoaded(for date: String) -> Bool {

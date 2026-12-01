@@ -4,6 +4,7 @@ import SwiftUI
 struct StatsTabView: View {
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var appState: CompanionAppState
+    @ObservedObject private var alignment: DayAlignmentModel
     @ObservedObject private var statsService: PopoverStatsService
     @ObservedObject private var coreSettings: CoreSettingsService
     @ObservedObject private var dailyFocusService: DailyFocusService
@@ -11,6 +12,7 @@ struct StatsTabView: View {
 
     init(appState: CompanionAppState) {
         self.appState = appState
+        self.alignment = appState.dayAlignment
         self.coreSettings = appState.coreSettingsService
         self._statsService = ObservedObject(wrappedValue: appState.popoverStatsService)
         self._dailyFocusService = ObservedObject(wrappedValue: appState.dailyFocusService)
@@ -49,7 +51,7 @@ struct StatsTabView: View {
             .frame(maxHeight: 480)
         }
         .overlay(alignment: .topTrailing) {
-            if snapshot.isLoading && snapshot.focusScore != nil {
+            if snapshot.isLoading && snapshot.todayMetrics != nil {
                 ProgressView()
                     .controlSize(.small)
                     .padding(6)
@@ -58,46 +60,21 @@ struct StatsTabView: View {
     }
 
     private func statsSummaryBody(snapshot: PopoverStatsSnapshot) -> some View {
-        ZStack {
-            VStack(spacing: StatsLayout.sectionSpacing) {
-                if let score = snapshot.focusScore, let metrics = snapshot.todayMetrics {
-                    DailyStatsSummaryView(
-                        score: score,
-                        metrics: metrics,
-                        message: snapshot.scoreMessage,
-                        highRiskCount: highRiskOutcome(statsDate: snapshot.date).first?.1
-                    )
-                    .transition(.opacity)
-
-                    FocusByTagSection(date: snapshot.date, tagFocus: appState.tagFocus, tagsModel: appState.tags)
-                } else if !snapshot.isLoading {
-                    PlaceholderPanel(
-                        icon: "chart.xyaxis.line",
-                        title: "No stats yet",
-                        subtitle: "Start a focus session to populate this day’s summary."
-                    )
-                }
-
-                DailyActivityView(appState: appState)
-
-                if let error = snapshot.lastErrorDescription, !error.isEmpty {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(PopupVisualTheme.semantic(.error).opacity(0.9))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
-                }
+        VStack(spacing: StatsLayout.sectionSpacing) {
+            DailyStatsSummaryView(
+                alignment: alignment.selectedDay.map { $0.date == snapshot.date } == false ? .loading : alignment.selectedState,
+                metrics: snapshot.todayMetrics,
+                highRiskCount: highRiskOutcome(statsDate: snapshot.date).first?.1,
+                onRetry: { alignment.invalidate(settingsChanged: true) })
+            FocusByTagSection(date: snapshot.date, tagFocus: appState.tagFocus, tagsModel: appState.tags)
+            DailyActivityView(appState: appState)
+            if let error = snapshot.lastErrorDescription, !error.isEmpty {
+                Text(error).font(.caption).foregroundStyle(PopupVisualTheme.semantic(.error))
             }
-            .animation(systemGlass.reduceMotion ? nil : .easeOut(duration: 0.2), value: snapshot.date)
-            .animation(systemGlass.reduceMotion ? nil : .easeOut(duration: 0.2), value: snapshot.focusScore?.score)
-
-            if snapshot.isLoading && snapshot.focusScore == nil {
-                PlaceholderPanel(
-                    icon: "arrow.triangle.2.circlepath",
-                    title: "Loading stats",
-                    subtitle: "Refreshing this day from the daemon."
-                )
-            }
+        }
+        .task(id: snapshot.date) {
+            alignment.setActive(true)
+            await alignment.select(date: snapshot.date)
         }
     }
 
@@ -126,48 +103,6 @@ struct StatsTabView: View {
         Divider()
             .padding(.horizontal, 4)
             .overlay(PopupVisualTheme.divider.opacity(0.7))
-    }
-
-    private func calendarSelectionCard(snapshot: PopoverStatsSnapshot) -> some View {
-        let selectedSnapshot =
-            appState.popoverStatsService.cachedSnapshot(for: snapshot.date) ?? snapshot
-
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 16) {
-                CompactScoreRing(score: selectedSnapshot.focusScore?.score ?? 0)
-                    .frame(width: 92, height: 92)
-
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(displayDate(snapshot.date))
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(PopupVisualTheme.primaryText)
-                        .lineLimit(1)
-
-                    if let score = selectedSnapshot.focusScore {
-                        Text(PopoverStatsService.title(for: score.reason))
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(PopupVisualTheme.primaryText.opacity(0.72))
-
-                        Text(selectedSnapshot.scoreMessage)
-                            .font(.caption)
-                            .foregroundStyle(PopupVisualTheme.primaryText.opacity(0.62))
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else if selectedSnapshot.isLoading {
-                        Text("Loading day summary")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(PopupVisualTheme.primaryText.opacity(0.72))
-                    } else {
-                        Text("No summary available for this day.")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(PopupVisualTheme.primaryText.opacity(0.62))
-                    }
-                }
-
-                Spacer(minLength: 0)
-            }
-        }
-        .padding(StatsLayout.cardPadding)
-        .background(subtleCardBackground(stroke: PopupVisualTheme.border, cornerRadius: 22))
     }
 
     private func calendarMonthGrid(snapshot: PopoverStatsSnapshot, monthDate: String) -> some View {
@@ -236,11 +171,12 @@ struct StatsTabView: View {
         .padding(StatsLayout.cardPadding)
         .background(subtleCardBackground(stroke: PopupVisualTheme.border, cornerRadius: 22))
         .task(id: visibleDates) {
-            let scoreDates = visibleDates.filter {
-                !appState.coreSettingsService.isHistoricalAwayDate($0)
-            }
-            await appState.popoverStatsService.prefetchCalendarDates(scoreDates)
+            alignment.setActive(true)
+            async let metrics: Void = statsService.prefetchCalendarDates(visibleDates)
+            async let days: Void = alignment.setCalendarDates(visibleDates)
+            _ = await (metrics, days)
         }
+        .onDisappear { alignment.clearCalendarDates() }
     }
 
     private func snapshotForCalendar(_ snapshot: PopoverStatsSnapshot) -> PopoverStatsSnapshot {
@@ -276,11 +212,12 @@ struct StatsTabView: View {
             CalendarDayPresentation.isAway(date: $0, today: todayString, settings: coreSettings.settings)
         } ?? false
         let presentation = CalendarDayPresentation(metric: coreSettings.settings.calendarMetric,
-            snapshot: cached, isAway: isAway)
+            snapshot: cached, alignment: dateString.map { alignment.state(for: $0) } ?? .idle,
+            isAway: isAway, isFuture: isFuture)
         let tileFill: AnyShapeStyle
         if isFuture {
             tileFill = AnyShapeStyle(PopupVisualTheme.primaryText.opacity(0.025))
-        } else if isAway {
+        } else if presentation.isAway {
             tileFill = AnyShapeStyle(PopupVisualTheme.semantic(.success).opacity(0.12))
         } else if coreSettings.settings.calendarHeatmap, let intensity = presentation.intensity {
             tileFill = AnyShapeStyle(CalendarHeatmap.fill(intensity: intensity, metric: coreSettings.settings.calendarMetric, colorScheme: colorScheme))
@@ -317,7 +254,7 @@ struct StatsTabView: View {
 
                 Spacer(minLength: 0)
 
-                if presentation.isAway || presentation.intensity != nil {
+                if presentation.isAway || coreSettings.settings.calendarMetric == .dayAlignment || presentation.intensity != nil {
                     CalendarMetricView(presentation: presentation).frame(maxWidth: .infinity)
                 } else if cached == nil && !isFuture && date != nil {
                     ProgressView()
@@ -364,10 +301,9 @@ struct StatsTabView: View {
             date.map {
                 CalendarDayAccessibility.label(
                     date: calendarDateString(for: $0),
-                    isAway: isAway,
+                    isAway: presentation.isAway,
                     isToday: isToday,
-                    isSelected: selected,
-                    score: nil
+                    isSelected: selected
                 ) + (isAway ? "" : ", " + presentation.accessibilityValue)
             } ?? "Empty calendar day"
         )

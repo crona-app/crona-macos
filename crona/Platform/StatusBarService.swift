@@ -55,6 +55,7 @@ final class StatusBarService: NSObject {
     // Sonoma 14.5 inside SkyLight before applicationDidFinishLaunching.
     // Keep this lazy so AppKit is ready before the status bar is touched.
     private lazy var statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var alignmentBinding: MenuBarAlignmentBinding?
     private var popupPanel: StatusPopupPanel?
     private let popupDisplayClock = PopupDisplayClock()
     private var statusDisplayTimer: Timer?
@@ -199,6 +200,10 @@ final class StatusBarService: NSObject {
         guard let appState else { return }
         let shouldShowStatusItem = appState.preferences.preferences.showMenuBarItem
         statusItem.isVisible = shouldShowStatusItem
+        appState.dayAlignment.setActive(shouldShowStatusItem)
+        if alignmentBinding == nil {
+            alignmentBinding = MenuBarAlignmentBinding(model: appState.dayAlignment) { [weak self] in self?.updateStatusItem() }
+        }
         guard shouldShowStatusItem else {
             dismissPopup(animated: false)
             return
@@ -211,7 +216,7 @@ final class StatusBarService: NSObject {
             timerSnapshot: model.timerSnapshot,
             todayWorkedSeconds: appState.popoverStatsService.todayWorkedSeconds,
             todayMetrics: appState.popoverStatsService.todayMetrics,
-            todayFocusScore: appState.popoverStatsService.todayFocusScore,
+            todayAlignment: appState.dayAlignment.todayState,
             now: now,
             isAway: appState.todayIsAway
         )

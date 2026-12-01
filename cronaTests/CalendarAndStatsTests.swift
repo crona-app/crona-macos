@@ -53,78 +53,12 @@ final class CalendarAndStatsTests: DaemonTestCase {
         )
     }
 
-    func testCalendarPrefetchMergesScoreWithoutDiscardingMetrics() {
-        let metrics = CronaDailyMetricsDay(
-            date: "2026-08-09", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, totalIssues: 5, completedIssues: 2, abandonedIssues: 0,
-            totalEstimatedMinutes: 120, habitDueCount: 1, habitCompletedCount: 1,
-            habitFailedCount: 0
-        )
-        let score = CronaFocusScoreSummary(
-            startDate: "2026-08-09", endDate: "2026-08-09", score: 87,
-            level: "strong", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, focusDays: 1, days: 1, targetWorkedSeconds: 7_200
-        )
-        let existing = PopoverStatsSnapshot(date: "2026-08-09", todayMetrics: metrics)
-
-        let merged = PopoverStatsService.mergingCalendarScore(
-            score,
-            into: existing,
-            date: "2026-08-09"
-        )
-
-        XCTAssertEqual(merged.todayMetrics, metrics)
-        XCTAssertEqual(merged.focusScore, score)
-        XCTAssertEqual(merged.scoreMessage, PopoverStatsService.message(for: "strong"))
-    }
-
-    func testTodayMetricsSuccessPreservesExistingFocusScore() {
-        let metrics = CronaDailyMetricsDay(
-            date: "2026-08-09", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, totalIssues: 5, completedIssues: 2, abandonedIssues: 0,
-            totalEstimatedMinutes: 120, habitDueCount: 1, habitCompletedCount: 1,
-            habitFailedCount: 0
-        )
-        let score = CronaFocusScoreSummary(
-            startDate: "2026-08-09", endDate: "2026-08-09", score: 87,
-            level: "strong", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, focusDays: 1, days: 1, targetWorkedSeconds: 7_200
-        )
-        let existing = PopoverStatsSnapshot(date: "2026-08-09", focusScore: score)
-
-        let merged = PopoverStatsService.mergingTodayMetrics(metrics, into: existing)
-
-        XCTAssertEqual(merged.todayMetrics, metrics)
-        XCTAssertEqual(merged.focusScore, score)
-    }
-
-    func testTodayFocusScoreSuccessPreservesExistingMetrics() {
-        let metrics = CronaDailyMetricsDay(
-            date: "2026-08-09", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, totalIssues: 5, completedIssues: 2, abandonedIssues: 0,
-            totalEstimatedMinutes: 120, habitDueCount: 1, habitCompletedCount: 1,
-            habitFailedCount: 0
-        )
-        let score = CronaFocusScoreSummary(
-            startDate: "2026-08-09", endDate: "2026-08-09", score: 87,
-            level: "strong", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, focusDays: 1, days: 1, targetWorkedSeconds: 7_200
-        )
-        let existing = PopoverStatsSnapshot(date: "2026-08-09", todayMetrics: metrics)
-
-        let merged = PopoverStatsService.mergingTodayFocusScore(score, into: existing)
-
-        XCTAssertEqual(merged.todayMetrics, metrics)
-        XCTAssertEqual(merged.focusScore, score)
-    }
-
     func testCalendarDayAccessibilityDescribesStateWithoutColor() {
         let label = CalendarDayAccessibility.label(
             date: "2026-08-09",
             isAway: true,
             isToday: true,
             isSelected: true,
-            score: 87,
             locale: Locale(identifier: "en_US")
         )
 
@@ -132,7 +66,6 @@ final class CalendarAndStatsTests: DaemonTestCase {
         XCTAssertTrue(label.contains("away day"))
         XCTAssertTrue(label.contains("today"))
         XCTAssertTrue(label.contains("selected"))
-        XCTAssertTrue(label.contains("focus score 87"))
     }
 
     func testCalendarMonthRangeIsBoundedByDisplayedMonthAndToday() {
@@ -162,16 +95,6 @@ final class CalendarAndStatsTests: DaemonTestCase {
         XCTAssertNotNil(formatted)
         XCTAssertTrue(formatted?.contains("2026") == true)
         XCTAssertNil(CronaCalendarDate.localizedString(from: "not-a-date"))
-    }
-
-    func testPopoverStatsMessagesCoverKnownReasons() {
-        XCTAssertTrue(PopoverStatsService.message(for: "no_activity").contains("Start"))
-        XCTAssertTrue(PopoverStatsService.message(for: "under_target").contains("planned"))
-        XCTAssertTrue(PopoverStatsService.message(for: "needs_breaks").contains("recovery"))
-        XCTAssertTrue(PopoverStatsService.message(for: "overextended").contains("beyond"))
-        XCTAssertEqual(PopoverStatsService.title(for: "no_activity"), "Ready to begin")
-        XCTAssertEqual(PopoverStatsService.title(for: "needs_breaks"), "Take a break")
-        XCTAssertFalse(PopoverStatsService.message(for: "unknown").isEmpty)
     }
 
     func testCronaCalendarDateQuickChoicesAreStable() throws {

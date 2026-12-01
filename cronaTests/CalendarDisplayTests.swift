@@ -6,7 +6,7 @@ final class CalendarDisplayTests: DaemonTestCase {
     func testCalendarSettingsDecodeSharedWireValuesAndDefaults() throws {
         let defaults = try JSONDecoder().decode(CronaCoreSettings.self, from: Data("{}".utf8))
         XCTAssertFalse(defaults.calendarHeatmap)
-        XCTAssertEqual(defaults.calendarMetric, .focusScore)
+        XCTAssertEqual(defaults.calendarMetric, .dayAlignment)
         let shared = try JSONDecoder().decode(CronaCoreSettings.self,
             from: Data(#"{"calendarHeatmap":true,"calendarMetric":"working_time"}"#.utf8))
         XCTAssertTrue(shared.calendarHeatmap)
@@ -15,7 +15,7 @@ final class CalendarDisplayTests: DaemonTestCase {
         XCTAssertEqual(encoded["calendarMetric"] as? String, "working_time")
         let unknown = try JSONDecoder().decode(CronaCoreSettings.self,
             from: Data(#"{"calendarMetric":"future_metric"}"#.utf8))
-        XCTAssertEqual(unknown.calendarMetric, .focusScore)
+        XCTAssertEqual(unknown.calendarMetric, .dayAlignment)
     }
 
     func testSharedCalendarPatchesAndExternalChangesRefreshTheMac() async throws {
@@ -29,7 +29,7 @@ final class CalendarDisplayTests: DaemonTestCase {
         transport.calendarHeatmapFixture = false
         transport.calendarMetricFixture = "focus_score"
         try postDaemonEvent(#"{"type":"settings.changed","payload":{}}"#)
-        await waitForIssueCreator { !settings.settings.calendarHeatmap && settings.settings.calendarMetric == .focusScore }
+        await waitForIssueCreator { !settings.settings.calendarHeatmap && settings.settings.calendarMetric == .dayAlignment }
     }
 
     func testWorkedTimeUsesWorkWithoutBreaksAndTheSharedEightHourScale() throws {

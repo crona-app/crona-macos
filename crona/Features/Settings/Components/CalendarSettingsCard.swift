@@ -13,7 +13,7 @@ struct CalendarSettingsCard: View {
                         Task { await service.patch(key: "calendarHeatmap", value: .bool(value)) }
                     }))
             SettingsPickerRow(title: "Calendar Metric",
-                subtitle: "Show focus score or worked time, excluding breaks.",
+                subtitle: "Show Day Alignment or worked time, excluding breaks.",
                 selection: Binding(get: { service.settings.calendarMetric },
                     set: { value in
                         Task { await service.patch(key: "calendarMetric", value: .string(value.rawValue)) }

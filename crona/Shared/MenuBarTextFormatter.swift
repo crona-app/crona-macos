@@ -7,7 +7,7 @@ enum MenuBarTextFormatter {
         timerSnapshot: TimerSnapshot,
         todayWorkedSeconds: Int? = nil,
         todayMetrics: CronaDailyMetricsDay? = nil,
-        todayFocusScore: CronaFocusScoreSummary? = nil,
+        todayAlignment: DayAlignmentLoadState = .idle,
         now: Date = Date(),
         isAway: Bool = false
     ) -> String {
@@ -42,9 +42,8 @@ enum MenuBarTextFormatter {
                 return formatFocusDuration(
                     seconds: todayMetrics.workedSeconds + todayMetrics.restSeconds
                 )
-            case .focusScore:
-                guard let todayFocusScore else { return "Idle" }
-                return "\(todayFocusScore.score)"
+            case .dayAlignment:
+                return DayAlignmentPresentation(state: todayAlignment).scoreText
             }
         }
     }

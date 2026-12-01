@@ -3,6 +3,7 @@ import SwiftUI
 struct GlanceDayPanes: View {
     @ObservedObject var state: CompanionAppState
     @ObservedObject var model: GlanceModel
+    @ObservedObject private var alignment: DayAlignmentModel
     @ObservedObject var day: PopoverDayModel
     @ObservedObject var issues: DailyIssuesModel
     @ObservedObject var habits: HabitsService
@@ -16,6 +17,7 @@ struct GlanceDayPanes: View {
          habits: HabitsService, stats: PopoverStatsService) {
         preferences = state.preferences
         self.state = state
+        self.alignment = state.glanceAlignment
         self.model = model
         self.day = day
         self.issues = issues
@@ -67,19 +69,14 @@ struct GlanceDayPanes: View {
             pane("Calendar") {
                 GlanceCalendarPane(day: day, stats: stats,
                     today: state.daemonConnection.currentDate.isEmpty ? DailyFocusService.todayString() : state.daemonConnection.currentDate,
-                    coreSettings: state.coreSettingsService)
+                    coreSettings: state.coreSettingsService, alignment: alignment)
             }
         case .summary:
             pane("Day Summary") {
-                if stats.snapshot.date == day.selectedDate,
-                   let score = stats.snapshot.focusScore, let metrics = stats.snapshot.todayMetrics {
-                    DailyStatsSummaryView(score: score, metrics: metrics,
-                        message: stats.snapshot.scoreMessage, highRiskCount: nil, embedded: true)
-                } else if stats.snapshot.isLoading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text("No summary available").font(.subheadline).foregroundStyle(.secondary)
-                }
+                DailyStatsSummaryView(alignment: alignment.selectedState,
+                    metrics: stats.snapshot.date == day.selectedDate ? stats.snapshot.todayMetrics : nil,
+                    highRiskCount: nil, embedded: true,
+                    onRetry: { alignment.invalidate(settingsChanged: true) })
             }
         case .wellbeing:
             pane("Wellbeing") {

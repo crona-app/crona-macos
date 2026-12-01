@@ -258,24 +258,6 @@ final class MenuBarTests: DaemonTestCase {
         XCTAssertEqual(title, "1h10m")
     }
 
-    func testMenuBarFormatterSupportsFocusScoreWhenIdle() {
-        var preferences = CompanionPreferences()
-        preferences.menuBarDisplayMode = .textOnly
-        preferences.menuBarIdleTextMode = .focusScore
-        let score = CronaFocusScoreSummary(
-            startDate: "2026-08-09", endDate: "2026-08-09", score: 87,
-            level: "strong", workedSeconds: 3_600, restSeconds: 600,
-            sessionCount: 2, focusDays: 1, days: 1, targetWorkedSeconds: 7_200
-        )
-
-        let title = MenuBarTextFormatter.statusItemTitle(
-            preferences: preferences, connectionState: .connected,
-            timerSnapshot: TimerSnapshot(), todayFocusScore: score
-        )
-
-        XCTAssertEqual(title, "87")
-    }
-
     func testMenuBarFormatterKeepsTextOnlyItemReachableWhenDisconnected() {
         var preferences = CompanionPreferences()
         preferences.menuBarDisplayMode = .textOnly

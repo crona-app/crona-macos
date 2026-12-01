@@ -171,6 +171,8 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
         case let method where libraryFixtures[method] != nil:
             result = libraryFixtures[method]!
 
+        case "metrics.range":
+            result = [Any]()
         case "dashboard.day_alignment_range":
             var date = probe.params["start"]?.stringValue ?? logicalDate
             let end = probe.params["end"]?.stringValue ?? date

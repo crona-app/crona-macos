@@ -366,7 +366,7 @@ struct MenuBarSettingsPreview: View {
         case .focusToday: "42m"
         case .issueBreakdown: "3/8"
         case .totalTime: "1h12m"
-        case .focusScore: "86"
+        case .dayAlignment: "86"
         }
     }
 }

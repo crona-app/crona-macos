@@ -10,7 +10,7 @@ final class GlanceIdleRefreshTests: DaemonTestCase {
         let daily = DailyFocusService(daemonConnection: connection, backgroundRefreshEnabled: false)
         let habits = HabitsService(daemonConnection: connection, backgroundRefreshEnabled: false)
         let stats = PopoverStatsService(daemonConnection: connection, backgroundRefreshEnabled: false)
-        let methods: Set<String> = ["issue.today_summary", "habit.list_due", "dashboard.focus_score", "metrics.range"]
+        let methods: Set<String> = ["issue.today_summary", "habit.list_due", "metrics.range"]
         func count() -> Int { transport.methods.filter(methods.contains).count }
         let initial = count()
         try postDaemonEvent(#"{"type":"session.ended","payload":{"sessionId":"test"}}"#)
@@ -26,7 +26,6 @@ final class GlanceIdleRefreshTests: DaemonTestCase {
         stats.setBackgroundRefreshEnabled(false)
         XCTAssertTrue(daily.snapshot.issues.isEmpty)
         XCTAssertTrue(habits.snapshot.items.isEmpty)
-        XCTAssertNil(stats.snapshot.focusScore)
         XCTAssertNil(stats.cachedSnapshot(for: connection.currentDate))
         let suspended = count()
         try postDaemonEvent(#"{"type":"issue.updated","payload":{}}"#)

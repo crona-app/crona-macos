@@ -193,7 +193,7 @@ enum MenuBarIdleTextMode: String, Codable, Equatable, CaseIterable, Identifiable
     case focusToday
     case issueBreakdown
     case totalTime
-    case focusScore
+    case dayAlignment = "focusScore"
 
     var id: String { rawValue }
 
@@ -207,8 +207,8 @@ enum MenuBarIdleTextMode: String, Codable, Equatable, CaseIterable, Identifiable
             return "Issue Breakdown"
         case .totalTime:
             return "Total Time"
-        case .focusScore:
-            return "Focus Score"
+        case .dayAlignment:
+            return "Day Alignment"
         }
     }
 }

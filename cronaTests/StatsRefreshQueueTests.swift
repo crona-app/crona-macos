@@ -21,7 +21,7 @@ final class StatsRefreshQueueTests: DaemonTestCase {
             NotificationCenter.default.post(name: .cronaDaemonEventReceived, object: CronaProtocolEvent(type: type, payload: nil))
         }
         await waitForIssueCreator { stats.snapshot.isConnected && !stats.snapshot.isLoading }
-        XCTAssertEqual(transport.methods.filter { $0 == "dashboard.focus_score" }.count - scores, 1)
+        XCTAssertEqual(transport.methods.filter { $0 == "dashboard.focus_score" }.count - scores, 0)
         XCTAssertEqual(transport.methods.filter { $0 == "metrics.range" }.count - metrics, 1)
     }
 

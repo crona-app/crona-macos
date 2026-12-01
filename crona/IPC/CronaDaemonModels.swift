@@ -74,7 +74,7 @@ struct CronaCoreSettings: Codable, Equatable {
         sleepTargetMinutes: Int = 480,
         screenTimeLimitMinutes: Int = 240,
         calendarHeatmap: Bool = false,
-        calendarMetric: CalendarMetric = .focusScore
+        calendarMetric: CalendarMetric = .dayAlignment
     ) {
         self.awayModeEnabled = awayModeEnabled
         self.awayDates = awayDates
@@ -93,7 +93,7 @@ struct CronaCoreSettings: Codable, Equatable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         calendarHeatmap = try values.decodeIfPresent(Bool.self, forKey: .calendarHeatmap) ?? false
         calendarMetric = (try values.decodeIfPresent(String.self, forKey: .calendarMetric))
-            .flatMap(CalendarMetric.init(rawValue:)) ?? .focusScore
+            .flatMap(CalendarMetric.init(rawValue:)) ?? .dayAlignment
         sleepTargetMinutes = try values.decodeIfPresent(Int.self, forKey: .sleepTargetMinutes) ?? 480
         screenTimeLimitMinutes = try values.decodeIfPresent(Int.self, forKey: .screenTimeLimitMinutes) ?? 240
         awayModeEnabled = try values.decodeIfPresent(Bool.self, forKey: .awayModeEnabled) ?? false

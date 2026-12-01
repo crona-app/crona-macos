@@ -6,8 +6,10 @@ final class CheckInStatsRefreshTests: DaemonTestCase {
     func testHistoricalCheckInInvalidatesItsCalendarCacheWithoutChangingSelectedDay() async throws {
         let (connection, transport) = try await issueCreatorConnection()
         defer { connection.stop() }
-        transport.libraryFixtures["dashboard.focus_score_range"] = [[
-            "date": "2001-02-01", "score": 40, "level": "steady", "reason": "balanced", "hasData": true
+        transport.libraryFixtures["metrics.range"] = [[
+            "date": "2001-02-01", "workedSeconds": 600, "restSeconds": 0, "sessionCount": 1,
+            "totalIssues": 0, "completedIssues": 0, "abandonedIssues": 0, "totalEstimatedMinutes": 0,
+            "habitDueCount": 0, "habitCompletedCount": 0, "habitFailedCount": 0
         ]]
         let stats = PopoverStatsService(daemonConnection: connection)
         let selected = stats.snapshot.date

@@ -7,10 +7,7 @@ final class CalendarAwayTests: XCTestCase {
         let metrics = CronaDailyMetricsDay(date: "2001-02-03", workedSeconds: 5_400, restSeconds: 0,
             sessionCount: 1, totalIssues: 1, completedIssues: 1, abandonedIssues: 0,
             totalEstimatedMinutes: 90, habitDueCount: 0, habitCompletedCount: 0, habitFailedCount: 0)
-        let score = CronaFocusScoreSummary(startDate: metrics.date, endDate: metrics.date,
-            score: 91, level: "strong", workedSeconds: 5_400, restSeconds: 0,
-            sessionCount: 1, focusDays: 1, days: 1, targetWorkedSeconds: 7_200)
-        let snapshot = PopoverStatsSnapshot(date: metrics.date, focusScore: score, todayMetrics: metrics)
+        let snapshot = PopoverStatsSnapshot(date: metrics.date, todayMetrics: metrics)
         for metric in CalendarMetric.allCases {
             let presentation = CalendarDayPresentation(metric: metric, snapshot: snapshot, isAway: true)
             XCTAssertEqual(presentation.value, "Away")

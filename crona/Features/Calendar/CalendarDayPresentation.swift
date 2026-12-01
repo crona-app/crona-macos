@@ -4,11 +4,16 @@ struct CalendarDayPresentation {
     let metric: CalendarMetric
     let snapshot: PopoverStatsSnapshot?
     let isAway: Bool
+    let isFuture: Bool
+    let alignment: DayAlignmentLoadState
 
-    init(metric: CalendarMetric, snapshot: PopoverStatsSnapshot?, isAway: Bool = false) {
+    init(metric: CalendarMetric, snapshot: PopoverStatsSnapshot?, alignment: DayAlignmentLoadState = .idle,
+         isAway: Bool = false, isFuture: Bool = false) {
         self.metric = metric
         self.snapshot = snapshot
-        self.isAway = isAway
+        self.isAway = isAway || alignment.day?.status == .away
+        self.isFuture = isFuture || alignment.day?.status == .future
+        self.alignment = alignment
     }
 
     static func isAway(date: String, today: String, settings: CronaCoreSettings) -> Bool {
@@ -19,18 +24,19 @@ struct CalendarDayPresentation {
 
     var value: String {
         if isAway { return "Away" }
+        if isFuture { return "" }
         switch metric {
-        case .focusScore: return snapshot?.focusScore.map { String($0.score) } ?? "—"
+        case .dayAlignment: return DayAlignmentPresentation(state: alignment).scoreText
         case .workedTime:
             return snapshot?.todayMetrics.map { MenuBarTextFormatter.formatFocusDuration(seconds: $0.workedSeconds) } ?? "—"
         }
     }
 
     var intensity: Double? {
-        guard !isAway else { return nil }
+        guard !isAway, !isFuture else { return nil }
         switch metric {
-        case .focusScore:
-            return snapshot?.focusScore.map { min(1, max(0, Double($0.score) / 100)) }
+        case .dayAlignment:
+            return DayAlignmentPresentation(state: alignment).scoreFraction
         case .workedTime:
             return snapshot?.todayMetrics.map {
                 min(3, max(0, Double($0.workedSeconds) / 28_800))
@@ -40,6 +46,6 @@ struct CalendarDayPresentation {
 
     var accessibilityValue: String {
         if isAway { return "Away" }
-        return "\(metric == .focusScore ? "Focus score" : "Worked time") \(value == "—" ? "unavailable" : value)"
+        return "\(metric == .dayAlignment ? "Day Alignment" : "Worked time") \(value == "—" ? "unavailable" : value)"
     }
 }

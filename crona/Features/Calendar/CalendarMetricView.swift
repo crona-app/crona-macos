@@ -13,12 +13,12 @@ struct CalendarMetricView: View {
                 .foregroundStyle(PopupVisualTheme.semantic(.success))
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 22)
-            } else if presentation.metric == .focusScore {
+            } else if presentation.metric == .dayAlignment {
                 ZStack {
                     Circle().stroke(.secondary.opacity(0.15), lineWidth: 3)
                     if let fraction = presentation.intensity {
                         Circle().trim(from: 0, to: fraction)
-                            .stroke(PopupVisualTheme.semantic(fraction >= 0.7 ? .success : .focus),
+                            .stroke(PopupVisualTheme.semantic(fraction >= 0.75 ? .success : (fraction >= 0.45 ? .warning : .error)),
                                 style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                     }
@@ -54,7 +54,7 @@ struct CalendarHeatmap: View {
             let opacity = intensity > 0 ? (colorScheme == .dark ? 0.90 : 0.42) : 0.12
             return CalendarHeatmapColor.workedTime(intensity: intensity).color.opacity(opacity)
         }
-        guard intensity > 0 else { return .clear }
-        return PopupVisualTheme.semantic(.success).opacity(0.06 + sqrt(min(1, intensity)) * 0.28)
+        return PopupVisualTheme.semantic(intensity >= 0.75 ? .success : (intensity >= 0.45 ? .warning : .error))
+            .opacity(0.24)
     }
 }

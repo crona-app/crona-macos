@@ -5,6 +5,7 @@ struct GlanceCalendarPane: View {
     @ObservedObject var stats: PopoverStatsService
     let today: String
     @ObservedObject var coreSettings: CoreSettingsService
+    @ObservedObject var alignment: DayAlignmentModel
     private var settings: CronaCoreSettings { coreSettings.settings }
     @State private var showsMonth = false
     @State private var month: Date = Date()
@@ -65,7 +66,8 @@ struct GlanceCalendarPane: View {
                     let key = CronaCalendarDate.string(from: date)
                     let isAway = CalendarDayPresentation.isAway(date: key, today: today, settings: settings)
                     let presentation = CalendarDayPresentation(metric: settings.calendarMetric,
-                        snapshot: stats.cachedSnapshot(for: key), isAway: isAway)
+                        snapshot: stats.cachedSnapshot(for: key), alignment: alignment.state(for: key),
+                        isAway: isAway, isFuture: key > today)
                     let selected = key == day.selectedDate
                     Button { day.select(key) } label: {
                         VStack(spacing: 3) {
@@ -75,7 +77,7 @@ struct GlanceCalendarPane: View {
                             CalendarMetricView(presentation: presentation)
                         }.frame(maxWidth: .infinity).padding(.vertical, 5)
                             .background {
-                                if isAway {
+                                if presentation.isAway {
                                     RoundedRectangle(cornerRadius: 8)
                                         .fill(PopupVisualTheme.semantic(.success).opacity(0.12))
                                 } else {
@@ -94,8 +96,11 @@ struct GlanceCalendarPane: View {
         .onAppear { month = CronaCalendarDate.date(from: day.selectedDate) ?? Date() }
         .onChange(of: day.selectedDate) { _, value in month = CronaCalendarDate.date(from: value) ?? month }
         .task(id: visibleDateKeys) {
-            await stats.prefetchCalendarDates(visibleDateKeys)
+            async let metrics: Void = stats.prefetchCalendarDates(visibleDateKeys)
+            async let days: Void = alignment.setCalendarDates(visibleDateKeys)
+            _ = await (metrics, days)
         }
+        .onDisappear { alignment.clearCalendarDates() }
     }
 
     private func shift(_ count: Int) {
