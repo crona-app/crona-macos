@@ -13,7 +13,7 @@ struct DailyStatsSummaryView: View {
             if let metrics {
                 let stats = DailyStatsPresentation(metrics: metrics)
                 HStack(alignment: .top, spacing: 8) {
-                    AlignmentGauge(title: "Recorded work", value: duration(metrics.workedSeconds), fraction: nil)
+                    fact("Recorded work", value: duration(metrics.workedSeconds))
                     AlignmentGauge(title: "Issues", value: "\(metrics.completedIssues)/\(metrics.totalIssues)", fraction: stats.issuesFraction)
                     AlignmentGauge(title: "Habits", value: "\(metrics.habitCompletedCount)/\(metrics.habitDueCount)", fraction: stats.habitsFraction)
                 }

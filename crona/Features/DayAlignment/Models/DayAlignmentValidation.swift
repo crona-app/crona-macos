@@ -15,14 +15,15 @@ enum DayAlignmentValidation {
                     throw invalid("Assessed alignment is incomplete.")
                 }
             }
-            let formatter = ISO8601DateFormatter()
-            for bound in [row.reportStart, row.reportEnd, row.windowStart, row.windowEnd] where !bound.isEmpty {
-                if formatter.date(from: bound) == nil {
-                    formatter.formatOptions.insert(.withFractionalSeconds)
-                    guard formatter.date(from: bound) != nil else { throw invalid("Invalid alignment time boundary.") }
-                    formatter.formatOptions.remove(.withFractionalSeconds)
-                }
+            guard let reportStart = AlignmentTimestamp.date(row.reportStart),
+                  let reportEnd = AlignmentTimestamp.date(row.reportEnd), reportStart < reportEnd else {
+                throw invalid("Invalid alignment reporting boundary.")
             }
+            if !row.windowStart.isEmpty || !row.windowEnd.isEmpty {
+                guard let start = AlignmentTimestamp.date(row.windowStart),
+                      let end = AlignmentTimestamp.date(row.windowEnd), start < end,
+                      start >= reportStart, end <= reportEnd else { throw invalid("Invalid alignment work boundary.") }
+            } else if row.rhythmPercent != nil { throw invalid("Assessed rhythm has no work window.") }
             result[row.date] = row
         }
         guard dates.isSubset(of: Set(result.keys)) else { throw invalid("Alignment response omitted a requested day. Retry to refresh.") }
@@ -37,6 +38,10 @@ enum DayAlignmentValidation {
         if let score = summary.score, !(0...100).contains(score) { throw invalid("Invalid alignment score.") }
         for percent in [summary.planPercent, summary.rhythmPercent].compactMap({ $0 }) {
             guard percent.isFinite, (0...100).contains(percent) else { throw invalid("Invalid alignment percentage.") }
+        }
+        if summary.status == .assessed {
+            guard summary.score != nil, summary.planPercent != nil, summary.rhythmPercent != nil,
+                  summary.assessedDays > 0 else { throw invalid("Assessed alignment summary is incomplete.") }
         }
         return summary
     }

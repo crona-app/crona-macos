@@ -1,9 +1,47 @@
+import AppKit
 import XCTest
 @testable import crona
 
 @MainActor
 final class ReviewAlignmentTests: DaemonTestCase {
     private let range = ReviewRange(start: "2001-02-01", end: "2001-02-03", previousStart: "2001-01-29", previousEnd: "2001-01-31")
+
+    func testReviewReopensAlignmentWithoutDiscardingGenericCache() async throws {
+        let (connection, transport) = try await issueCreatorConnection()
+        defer { connection.stop() }
+        let model = ReviewModel(connection: connection, settings: { CronaCoreSettings() })
+        let range = model.range
+        transport.alignmentSummaries["\(range.start):\(range.end)"] = DayAlignmentFixtures.summaryJSON(start: range.start, end: range.end, score: 50)
+        model.setVisible(true)
+        await waitForIssueCreator { !model.isLoading && model.alignment.currentScore == 50 }
+        model.setVisible(false)
+        let metricsCount = transport.methods.filter { $0 == "metrics.range" }.count
+        model.setVisible(true)
+        await waitForIssueCreator { model.alignment.currentScore == 50 }
+        XCTAssertEqual(transport.methods.filter { $0 == "metrics.range" }.count, metricsCount)
+    }
+
+    func testReviewRevalidatesTimezoneActivationAndDeletionEvents() async throws {
+        let (connection, transport) = try await issueCreatorConnection()
+        defer { connection.stop() }
+        let model = ReviewAlignmentModel(connection: connection, reconcileSettings: { true })
+        model.setVisible(true)
+        let key = "\(range.start):\(range.end)"
+        transport.alignmentSummaries[key] = DayAlignmentFixtures.summaryJSON(start: range.start, end: range.end, score: 20)
+        await model.refresh(range: range)
+        transport.alignmentSummaries[key] = DayAlignmentFixtures.summaryJSON(start: range.start, end: range.end, score: 40)
+        transport.healthTimezone = "UTC"
+        _ = try await connection.refreshHealth()
+        await waitForIssueCreator { model.currentScore == 40 }
+        for (index, event) in ["activation", "repo.deleted", "stream.deleted"].enumerated() {
+            let score = 50 + index
+            transport.alignmentSummaries[key] = DayAlignmentFixtures.summaryJSON(start: range.start, end: range.end, score: score)
+            if event == "activation" { NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil) }
+            else { try postDaemonEvent("{\"type\":\"\(event)\",\"payload\":{}}") }
+            await waitForIssueCreator { model.currentScore == score }
+        }
+        model.setVisible(false)
+    }
 
     func testSummariesUseDaemonAveragesAndPreviousFailureDoesNotEraseCurrent() async throws {
         let (connection, transport) = try await issueCreatorConnection()

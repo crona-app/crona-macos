@@ -194,6 +194,7 @@ final class CoreSettingsService: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var refreshToken: UUID?
     private var refreshGeneration = 0
+    private var publishedGeneration = -1
 
     @Published private(set) var settings = CronaCoreSettings()
     @Published private(set) var lastErrorDescription: String?
@@ -235,34 +236,39 @@ final class CoreSettingsService: ObservableObject {
             await refreshTask.value
             return
         }
+        let token = UUID()
+        refreshToken = token
         let task = Task { [weak self] in
             guard let self else { return }
+            defer {
+                if refreshToken == token {
+                    refreshTask = nil
+                    refreshToken = nil
+                }
+            }
             repeat {
-                let revision = self.refreshGeneration
-                await self.performRefresh(generation: revision)
-                if revision == self.refreshGeneration { break }
+                let revision = refreshGeneration
+                await performRefresh(generation: revision)
+                if revision == refreshGeneration { break }
             } while !Task.isCancelled
         }
-        let token = UUID()
         refreshTask = task
-        refreshToken = token
         await task.value
-        if refreshToken == token {
-            refreshTask = nil
-            refreshToken = nil
-        }
     }
 
     func refreshAfterChange() async -> Bool {
         refreshGeneration += 1
+        let requestedGeneration = refreshGeneration
         await refresh()
-        return daemonConnection.connectionState == .connected && lastErrorDescription == nil
+        return daemonConnection.connectionState == .connected
+            && publishedGeneration >= requestedGeneration && lastErrorDescription == nil
     }
 
     private func performRefresh(generation: Int) async {
         do {
             let result = try await daemonConnection.withClient { try await $0.coreSettingsGet() }
             guard generation == refreshGeneration else { return }
+            publishedGeneration = generation
             settings = result
             lastErrorDescription = nil
         } catch {

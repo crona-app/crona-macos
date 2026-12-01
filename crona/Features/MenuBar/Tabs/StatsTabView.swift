@@ -118,6 +118,7 @@ struct StatsTabView: View {
 
         return VStack(alignment: .leading, spacing: StatsLayout.gridSpacing) {
             HStack(spacing: 8) {
+                CalendarRetryButton(alignment: alignment, stats: statsService, dates: visibleDates)
                 Button {
                     appState.popoverStatsService.showPreviousCalendarMonth()
                 } label: {
@@ -254,7 +255,9 @@ struct StatsTabView: View {
 
                 Spacer(minLength: 0)
 
-                if presentation.isAway || coreSettings.settings.calendarMetric == .dayAlignment || presentation.intensity != nil {
+                if date == nil || !isInDisplayedMonth || isFuture {
+                    Color.clear.frame(height: 22)
+                } else if presentation.isAway || coreSettings.settings.calendarMetric == .dayAlignment || presentation.intensity != nil {
                     CalendarMetricView(presentation: presentation).frame(maxWidth: .infinity)
                 } else if cached == nil && !isFuture && date != nil {
                     ProgressView()

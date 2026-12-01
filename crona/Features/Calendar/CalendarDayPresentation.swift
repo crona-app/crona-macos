@@ -46,6 +46,9 @@ struct CalendarDayPresentation {
 
     var accessibilityValue: String {
         if isAway { return "Away" }
+        if isFuture { return "Future day" }
+        if metric == .dayAlignment, case .failed(let error) = alignment { return "Day Alignment unavailable: \(error)" }
+        if metric == .workedTime, let error = snapshot?.lastErrorDescription { return "Worked time unavailable: \(error)" }
         return "\(metric == .dayAlignment ? "Day Alignment" : "Worked time") \(value == "—" ? "unavailable" : value)"
     }
 }

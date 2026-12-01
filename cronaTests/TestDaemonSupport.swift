@@ -74,6 +74,7 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
     var awayModeEnabled = false
     var restSpecificDatesFixture: [String] = []
     var awayDatesFixture: [String] = []
+    var healthTimezone: String?
     var healthDate: String?
     var todaySummaryIssuesFixture: [[String: Any]] = []
     var planEntriesFixture: [[String: Any]] = []
@@ -192,7 +193,7 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
             result = alignmentSummaries["\(start):\(end)"] ?? DayAlignmentFixtures.summaryJSON(start: start, end: end, score: nil)
         case "health.get":
             result = ["status": "ok", "db": true, "ok": 1, "uptime": 1,
-                "currentDate": healthDate ?? logicalDate, "timezone": "Asia/Kolkata"] as [String: Any]
+                "currentDate": healthDate ?? logicalDate, "timezone": healthTimezone ?? "Asia/Kolkata"] as [String: Any]
         case "kernel.info.get":
             result = ["pid": 1, "protocolVersion": CronaProtocolVersion.current.rawValue] as [String: Any]
         case "issue.create", "issue.update", "issue.set_todo", "issue.clear_todo":

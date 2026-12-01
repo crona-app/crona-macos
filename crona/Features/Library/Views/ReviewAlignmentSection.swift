@@ -23,7 +23,7 @@ struct ReviewAlignmentSection: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if let previous = model.previousSummaryState.value {
-                        Text("Previous period: \(previous.score.map(String.init) ?? "—") · \(previous.assessedDays) assessed days")
+                        Text("Previous period: \(ReviewAlignmentSummaryPresentation(summary: previous).scoreText) · \(previous.assessedDays) assessed days · \(ReviewAlignmentSummaryPresentation(summary: previous).componentCountsText)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if summary.provisional {
@@ -52,7 +52,7 @@ struct ReviewAlignmentSection: View {
                             let presentation = DayAlignmentPresentation(state: day.map { .loaded($0) } ?? .failed("Day unavailable"))
                             return ReviewChartReadout(date: displayDate(date), isAway: day?.status == .away,
                                 values: [
-                                    .init(label: "Alignment", text: presentation.score.map { "\($0)/100" } ?? presentation.message,
+                                    .init(label: "Alignment", text: presentation.score.map { "\($0)/100 · \(presentation.message)" } ?? presentation.message,
                                         plotValue: presentation.score.map(Double.init)),
                                     .init(label: "Plan", text: presentation.planText, plotValue: nil),
                                     .init(label: "Rhythm", text: presentation.rhythmText, plotValue: nil)
@@ -61,15 +61,21 @@ struct ReviewAlignmentSection: View {
                         .frame(height: 140)
                     }
                 }
-                ForEach(errors, id: \.self) { error in
-                    LibraryErrorView(message: error) { Task { await model.refresh(range: range) } }
+                ForEach(ReviewAlignmentEndpoint.allCases) { endpoint in
+                    if let error = error(for: endpoint) {
+                        LibraryErrorView(message: error) { Task { await model.retry(endpoint) } }
+                    }
                 }
             }
         }
     }
 
-    private var errors: [String] {
-        [model.summaryState.error, model.previousSummaryState.error, model.daysState.error].compactMap { $0 }
+    private func error(for endpoint: ReviewAlignmentEndpoint) -> String? {
+        switch endpoint {
+        case .days: return model.daysState.error
+        case .summary: return model.summaryState.error
+        case .previous: return model.previousSummaryState.error
+        }
     }
 
     private func summaryGauges(_ summary: CronaDayAlignmentSummary) -> some View {

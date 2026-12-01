@@ -3,6 +3,46 @@ import XCTest
 
 @MainActor
 final class DayAlignmentModelTests: DaemonTestCase {
+    func testEveryRequestSlotWaitsForSettingsAndFailureCannotRestoreScores() async throws {
+        let (connection, transport) = try await issueCreatorConnection()
+        defer { connection.stop() }
+        var barrier: CheckedContinuation<Bool, Never>?
+        let model = DayAlignmentModel(connection: connection, reconcileSettings: {
+            await withCheckedContinuation { barrier = $0 }
+        })
+        model.setActive(true)
+        await model.refreshToday()
+        model.invalidate(settingsChanged: true)
+        await waitForIssueCreator { barrier != nil }
+        let before = transport.methods.filter { $0 == "dashboard.day_alignment_range" }.count
+        let selected = Task { await model.select(date: "2001-01-01") }
+        let calendar = Task { await model.setCalendarDates(["2001-01-02"]) }
+        let today = Task { await model.refreshToday() }
+        await settleAsyncTasks()
+        XCTAssertEqual(transport.methods.filter { $0 == "dashboard.day_alignment_range" }.count, before)
+        barrier?.resume(returning: false)
+        await selected.value
+        await calendar.value
+        await today.value
+        await waitForIssueCreator { if case .failed = model.todayState { return true }; return false }
+        XCTAssertNil(model.state(for: "2001-01-01").day)
+        XCTAssertNil(model.state(for: "2001-01-02").day)
+        XCTAssertNil(model.todayDay)
+        model.setActive(false)
+    }
+
+    func testVisibleRangeSurvivesLateTodayAndSelectedDateLoads() async throws {
+        let (connection, _) = try await issueCreatorConnection()
+        defer { connection.stop() }
+        let model = DayAlignmentModel(connection: connection, reconcileSettings: { true })
+        model.setActive(true)
+        let visible = ["2000-08-31", "2000-09-01", "2000-10-01"]
+        await model.setCalendarDates(visible)
+        await model.select(date: "2000-11-01")
+        await model.refreshToday()
+        for date in visible { XCTAssertNotNil(model.state(for: date).day, date) }
+    }
+
     func testLoadedNullIsNotLoadingAndMissingRowIsAnError() async throws {
         let (connection, transport) = try await issueCreatorConnection()
         defer { connection.stop() }

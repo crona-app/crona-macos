@@ -14,3 +14,19 @@ enum ReviewAlignmentLoadState<Value: Equatable>: Equatable {
         return nil
     }
 }
+
+enum ReviewAlignmentEndpoint: String, CaseIterable, Identifiable {
+    case days, summary, previous
+    var id: Self { self }
+}
+
+struct ReviewAlignmentSummaryPresentation {
+    let summary: CronaDayAlignmentSummary
+    var scoreText: String {
+        guard summary.status == .assessed else { return summary.status == .away ? "Away" : "—" }
+        return summary.score.map(String.init) ?? "—"
+    }
+    var componentCountsText: String {
+        "Plan: \(summary.planAssessedDays) days · Rhythm: \(summary.rhythmAssessedDays) days"
+    }
+}

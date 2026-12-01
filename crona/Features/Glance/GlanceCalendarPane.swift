@@ -38,6 +38,7 @@ struct GlanceCalendarPane: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack {
+                CalendarRetryButton(alignment: alignment, stats: stats, dates: visibleDateKeys)
                 Button { shift(-1) } label: { Image(systemName: "chevron.left") }
                 Spacer()
                 Button {

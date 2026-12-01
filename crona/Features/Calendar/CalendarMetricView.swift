@@ -5,7 +5,9 @@ struct CalendarMetricView: View {
 
     var body: some View {
         Group {
-            if presentation.isAway {
+            if presentation.isFuture {
+                Color.clear.frame(height: 22)
+            } else if presentation.isAway {
                 HStack(spacing: 2) {
                     Image(systemName: "figure.walk").font(.system(size: 8, weight: .semibold))
                     Text("Away").font(.system(size: 9, weight: .semibold))

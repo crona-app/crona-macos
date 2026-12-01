@@ -17,6 +17,15 @@ enum CalendarActivityLoader {
                 result[day.date] = snapshot
             }
             return result
-        } catch { return cached() }
+        } catch {
+            var result = cached()
+            for date in dates {
+                var snapshot = result[date] ?? PopoverStatsSnapshot(date: date)
+                snapshot.isLoading = false
+                snapshot.lastErrorDescription = error.localizedDescription
+                result[date] = snapshot
+            }
+            return result
+        }
     }
 }

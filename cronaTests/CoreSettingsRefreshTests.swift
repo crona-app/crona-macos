@@ -1,8 +1,27 @@
+import Combine
 import XCTest
 @testable import crona
 
 @MainActor
 final class CoreSettingsRefreshTests: DaemonTestCase {
+    func testChangeQueuedAtPublicationStillGetsItsOwnFreshRead() async throws {
+        let (connection, transport) = try await issueCreatorConnection()
+        defer { connection.stop() }
+        let settings = CoreSettingsService(daemonConnection: connection)
+        var followup: Task<Bool, Never>?
+        let observation = settings.$settings.dropFirst().sink { _ in
+            guard followup == nil else { return }
+            transport.awayModeEnabled = true
+            followup = Task { await settings.refreshAfterChange() }
+        }
+        await settings.refresh()
+        let task = try XCTUnwrap(followup)
+        let ready = await task.value
+        XCTAssertTrue(ready)
+        XCTAssertTrue(settings.settings.awayModeEnabled)
+        withExtendedLifetime(observation) {}
+    }
+
     func testChangedSettingsDiscardOldReplyAndQueueFreshRead() async throws {
         let (connection, transport) = try await issueCreatorConnection()
         defer { connection.stop() }
