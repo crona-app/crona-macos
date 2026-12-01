@@ -81,6 +81,17 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
     var failCheckIn = false
     var libraryFixtures: [String: Any] = [:]
     var failedLibraryMethods: Set<String> = []
+    var alignmentDays: [String: [String: Any]] = [:]
+    var alignmentSummaries: [String: [String: Any]] = [:]
+    var heldRequestKeys: Set<String> = []
+    private var heldRequests: [String: [CheckedContinuation<Void, Never>]] = [:]
+
+    func releaseRequests(_ key: String) {
+        heldRequestKeys.remove(key)
+        let waiting = heldRequests.removeValue(forKey: key) ?? []
+        for continuation in waiting { continuation.resume() }
+    }
+
     var suspendCheckInRange = false
     private var checkInRangeContinuation: CheckedContinuation<Void, Never>?
 
@@ -160,6 +171,23 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
         case let method where libraryFixtures[method] != nil:
             result = libraryFixtures[method]!
 
+        case "dashboard.day_alignment_range":
+            var date = probe.params["start"]?.stringValue ?? logicalDate
+            let end = probe.params["end"]?.stringValue ?? date
+            var days: [[String: Any]] = []
+            while date <= end && days.count < 1000 {
+                var day = alignmentDays[date] ?? DayAlignmentFixtures.dayJSON(date: date, score: nil,
+                    plan: nil, rhythm: nil, status: "not_assessed", reasons: ["no_work"])
+                if alignmentDays[date] == nil { day["workedSeconds"] = 0 }
+                days.append(day)
+                guard let next = CronaCalendarDate.adding(days: 1, to: date) else { break }
+                date = next
+            }
+            result = days
+        case "dashboard.day_alignment":
+            let start = probe.params["start"]?.stringValue ?? logicalDate
+            let end = probe.params["end"]?.stringValue ?? start
+            result = alignmentSummaries["\(start):\(end)"] ?? DayAlignmentFixtures.summaryJSON(start: start, end: end, score: nil)
         case "health.get":
             result = ["status": "ok", "db": true, "ok": 1, "uptime": 1,
                 "currentDate": healthDate ?? logicalDate, "timezone": "Asia/Kolkata"] as [String: Any]
@@ -303,6 +331,11 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
             }
         default:
             result = NSNull()
+        }
+        let datedKey = probe.method + ":" + (probe.params["start"]?.stringValue ?? "")
+        let holdKey = heldRequestKeys.contains(datedKey) ? datedKey : probe.method
+        if heldRequestKeys.contains(holdKey) {
+            await withCheckedContinuation { heldRequests[holdKey, default: []].append($0) }
         }
         return try JSONSerialization.data(withJSONObject: ["id": object["id"]!, "result": result])
     }

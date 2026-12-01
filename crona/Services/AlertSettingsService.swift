@@ -193,6 +193,7 @@ final class CoreSettingsService: ObservableObject {
     private var activationObserver: NSObjectProtocol?
     private var refreshTask: Task<Void, Never>?
     private var refreshToken: UUID?
+    private var refreshGeneration = 0
 
     @Published private(set) var settings = CronaCoreSettings()
     @Published private(set) var lastErrorDescription: String?
@@ -208,7 +209,11 @@ final class CoreSettingsService: ObservableObject {
             guard let event = notification.object as? CronaProtocolEvent,
                   event.type == "settings.changed"
             else { return }
-            Task { await self?.refresh() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.refreshGeneration += 1
+                Task { await self.refresh() }
+            }
         }
         activationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
@@ -232,7 +237,11 @@ final class CoreSettingsService: ObservableObject {
         }
         let task = Task { [weak self] in
             guard let self else { return }
-            await self.performRefresh()
+            repeat {
+                let revision = self.refreshGeneration
+                await self.performRefresh(generation: revision)
+                if revision == self.refreshGeneration { break }
+            } while !Task.isCancelled
         }
         let token = UUID()
         refreshTask = task
@@ -244,11 +253,20 @@ final class CoreSettingsService: ObservableObject {
         }
     }
 
-    private func performRefresh() async {
+    func refreshAfterChange() async -> Bool {
+        refreshGeneration += 1
+        await refresh()
+        return daemonConnection.connectionState == .connected && lastErrorDescription == nil
+    }
+
+    private func performRefresh(generation: Int) async {
         do {
-            settings = try await daemonConnection.withClient { try await $0.coreSettingsGet() }
+            let result = try await daemonConnection.withClient { try await $0.coreSettingsGet() }
+            guard generation == refreshGeneration else { return }
+            settings = result
             lastErrorDescription = nil
         } catch {
+            guard generation == refreshGeneration else { return }
             lastErrorDescription = error.localizedDescription
             logger.error("Failed to load core settings: \(error.localizedDescription, privacy: .private)")
         }
@@ -261,7 +279,7 @@ final class CoreSettingsService: ObservableObject {
         do {
             await refresh()
             _ = try await daemonConnection.withClient { try await $0.setAwayMode(enabled: enabled) }
-            await refresh()
+            _ = await refreshAfterChange()
         } catch {
             lastErrorDescription = error.localizedDescription
             logger.error("Failed to set away mode: \(error.localizedDescription, privacy: .private)")
@@ -275,7 +293,7 @@ final class CoreSettingsService: ObservableObject {
         defer { isSaving = false }
         do {
             _ = try await daemonConnection.withClient { try await $0.coreSettingPatch(key: key, value: value) }
-            await refresh()
+            _ = await refreshAfterChange()
         } catch {
             lastErrorDescription = error.localizedDescription
             logger.error("Failed to patch core setting (key, privacy: .public): \(error.localizedDescription, privacy: .private)")

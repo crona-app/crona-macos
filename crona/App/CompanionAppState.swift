@@ -96,6 +96,10 @@ final class CompanionAppState: ObservableObject {
         perform: { [weak self] action in await self?.performGlobalShortcut(action) }
     )
     private(set) lazy var timerHUDExpansion = TimerHUDExpansionModel()
+    private(set) lazy var dayAlignment = DayAlignmentModel(connection: daemonConnection,
+        reconcileSettings: { [weak self] in await self?.coreSettingsService.refreshAfterChange() ?? false })
+    private(set) lazy var glanceAlignment = DayAlignmentModel(connection: daemonConnection,
+        reconcileSettings: { [weak self] in await self?.coreSettingsService.refreshAfterChange() ?? false })
     private(set) lazy var glance = GlanceModel(appState: self)
     let shortcutFeedback = ShortcutFeedbackPanel()
     let settingsShortcutService: SettingsShortcutService

@@ -150,6 +150,7 @@ final class GlanceModel: ObservableObject {
     }
 
     private func setBackgroundRefreshEnabled(_ enabled: Bool) {
+        appState?.glanceAlignment.setActive(enabled)
         issues.setBackgroundRefreshEnabled(enabled)
         daily.setBackgroundRefreshEnabled(enabled)
         habits.setBackgroundRefreshEnabled(enabled)
@@ -162,8 +163,9 @@ final class GlanceModel: ObservableObject {
         async let sections: Void = issues.refresh()
         async let issues: Void = daily.refresh(date: date)
         async let due: Void = habits.refresh(date: date)
+        async let alignment: Void = appState?.glanceAlignment.select(date: date) ?? ()
         async let metrics: Void = stats.reconcileToDate(date)
-        _ = await (issues, due, metrics, sections)
+        _ = await (issues, due, metrics, sections, alignment)
     }
 
     func prepare(_ issue: DailyFocusIssue? = nil) {
