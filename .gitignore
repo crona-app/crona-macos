@@ -3,3 +3,6 @@
 .audit/*
 .tmp/*
 .codex/*
+
+# Local implementation handoffs
+.handoff/
