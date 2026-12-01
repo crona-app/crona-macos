@@ -193,8 +193,11 @@ final class CompanionAppState: ObservableObject {
             await self.popoverStatsService.checkInDidChange(date: date)
             self.review.invalidate()
         })
+    private(set) lazy var reviewAlignment = ReviewAlignmentModel(connection: daemonConnection,
+        reconcileSettings: { [weak self] in await self?.coreSettingsService.refreshAfterChange() ?? false })
     private(set) lazy var review = ReviewModel(connection: daemonConnection,
-        settings: { [weak self] in self?.coreSettingsService.settings ?? CronaCoreSettings() })
+        settings: { [weak self] in self?.coreSettingsService.settings ?? CronaCoreSettings() },
+        alignment: reviewAlignment)
     private(set) lazy var habitHistory = HabitHistoryModel(connection: daemonConnection)
     private(set) lazy var detailBrowser = DetailBrowserModel()
     private(set) lazy var dailyActivity = DailyActivityModel(connection: daemonConnection, day: day)

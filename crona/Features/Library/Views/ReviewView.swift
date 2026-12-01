@@ -22,6 +22,7 @@ struct ReviewView: View {
                     Text("All repositories and streams").font(.caption).foregroundStyle(.secondary)
                 }
                 workSection
+                ReviewAlignmentSection(model: model.alignment, range: model.range, displayDate: display)
                 wellbeingSection
                 planSection
                 estimateSection
@@ -110,26 +111,7 @@ struct ReviewView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             error("Work")
-            if !model.scores.isEmpty {
-                Chart(model.scores.filter(\.hasData)) { score in
-                    LineMark(x: .value("Date", score.date), y: .value("Focus", score.score))
-                    PointMark(x: .value("Date", score.date), y: .value("Focus", score.score))
-                }
-                .chartYScale(domain: 0...100)
-                .reviewChartHover(dates: model.range.dates) { date in
-                    let score = model.scores.first { $0.date == date && $0.hasData }?.score
-                    return ReviewChartReadout(
-                        date: display(date), isAway: model.isAway(date),
-                        values: [
-                            .init(
-                                label: "Focus", text: score.map { "\($0)/100" } ?? "Not recorded",
-                                plotValue: score.map(Double.init))
-                        ])
-                }
-                .chartXAxis(.hidden).frame(height: 110)
-                Text("Focus score · 0–100").font(.caption).foregroundStyle(.secondary)
-            }
-            error("Focus")
+
         }
     }
 

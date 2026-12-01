@@ -7,7 +7,7 @@ final class ReviewModel: ObservableObject {
     @Published var anchor: String
     @Published private(set) var metrics: [CronaDailyMetricsDay] = []
     @Published private(set) var checkIns: [CronaDailyCheckIn] = []
-    @Published private(set) var scores: [CronaFocusScoreRangeDay] = []
+    let alignment: ReviewAlignmentModel
     @Published private(set) var plan: CronaPlanWindow?
     @Published private(set) var previousPlan: CronaPlanWindow?
     @Published private(set) var estimates: CronaEstimateSummary?
@@ -21,14 +21,16 @@ final class ReviewModel: ObservableObject {
     private var visible = false
     private var stale = true
 
-    init(connection: DaemonConnectionService, settings: @escaping () -> CronaCoreSettings) {
+    init(connection: DaemonConnectionService, settings: @escaping () -> CronaCoreSettings,
+         alignment: ReviewAlignmentModel? = nil) {
+        self.alignment = alignment ?? ReviewAlignmentModel(connection: connection, reconcileSettings: { true })
         self.connection = connection
         self.settings = settings
         anchor = connection.currentDate.isEmpty ? DailyFocusService.todayString() : connection.currentDate
         observer = FeatureRefreshObserver(
             connection: connection,
             events: [
-                "checkin.updated", "checkin.deleted", "session.ended", "session.history_changed", "issue.updated",
+                "data.reset", "day.start", "day.end", "checkin.updated", "checkin.deleted", "session.ended", "session.history_changed", "issue.updated",
                 "issue.created", "issue.deleted", "habit.completed", "habit.uncompleted", "settings.changed",
             ]
         ) { [weak self] in self?.invalidate() }
@@ -49,9 +51,11 @@ final class ReviewModel: ObservableObject {
     func setVisible(_ value: Bool) {
         guard visible != value else { return }
         visible = value
+        alignment.setVisible(value)
         if value && (stale || loadedRange != range) { Task { await refresh() } }
     }
     func invalidate() {
+        alignment.invalidate()
         generation = UUID()
         stale = true
         isLoading = false
@@ -66,7 +70,6 @@ final class ReviewModel: ObservableObject {
         if loadedRange != requested {
             metrics = []
             checkIns = []
-            scores = []
             plan = nil
             previousPlan = nil
             estimates = nil
@@ -75,7 +78,9 @@ final class ReviewModel: ObservableObject {
         loadedRange = requested
         isLoading = true
         defer { if generation == token { isLoading = false } }
-        let sections = section.map { [$0] } ?? ["Work", "Wellbeing", "Focus", "Plan", "Comparison", "Estimates"]
+        let alignmentTask: Task<Void, Never>? = (section == nil || section == "Alignment")
+            ? Task { await self.alignment.refresh(range: requested) } : nil
+        let sections = section.map { [$0] } ?? ["Work", "Wellbeing", "Plan", "Comparison", "Estimates"]
         for name in sections {
             guard generation == token, range == requested else { return }
             errors[name] = nil
@@ -93,12 +98,6 @@ final class ReviewModel: ObservableObject {
                     }
                     guard generation == token, range == requested else { return }
                     checkIns = value
-                case "Focus":
-                    let value = try await connection.withClient {
-                        try await $0.dashboardFocusScoreRange(start: requested.start, end: requested.end)
-                    }
-                    guard generation == token, range == requested else { return }
-                    scores = value
                 case "Plan":
                     let value = try await connection.withClient {
                         try await $0.planWindow(start: requested.start, end: requested.end)
@@ -124,6 +123,7 @@ final class ReviewModel: ObservableObject {
                 errors[name] = error.localizedDescription
             }
         }
-        stale = false
+        await alignmentTask?.value
+        if generation == token { stale = false }
     }
 }
