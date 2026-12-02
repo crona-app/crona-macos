@@ -4,30 +4,30 @@ All notable changes to **Crona for macOS** are documented here.
 
 ## Unreleased
 
-### Changed
-
-- Migrate Stats, Glance, calendars, Review and menu-bar score to protocol-2.0 Day Alignment, with separate Alignment/Plan/Rhythm gauges and explicit null-versus-zero states.
-- Keep activity metrics independent, preserve green Away cells and worked-time colors, and leave Review chart gaps for unassessed days.
-- Use daemon `day_alignment_v2` results directly, including unioned overlap and current-settings historical interpretation. Require protocol `2.0`; do not fall back to legacy Focus Score.
-
-## [1.1.0-beta.9] - 2026-11-30
+## [1.1.0-beta.9] - 2026-12-02
 
 ### Added
 
 - Add Glance keyboard actions: I creates an issue, B opens Bulk Add Issues, S opens Quick Session, and arrow keys change days. Editing fields and open dialogs keep their own keyboard input.
 - Show wellbeing gauges for Mood, Energy, Sleep, and Screen time remaining. Before a check-in, show seven-day averages; afterward, show daily values with averages for comparison.
 - Show an Away icon and label in the menu bar instead of the selected idle text.
-- Add shared calendar heatmap and metric settings for Stats, Glance, and the TUI. Choose focus score or worked time, excluding breaks.
+- Add shared calendar heatmap and metric settings for Stats, Glance, and the TUI. Choose Day Alignment or worked time, excluding breaks.
 
 ### Changed
 
+- Migrate Stats, Glance, calendars, Review and menu-bar score to Day Alignment, with separate Alignment/Plan/Rhythm gauges and explicit unavailable-versus-zero states.
+- Use daemon `day_alignment_v2` results directly, including unioned overlap, equally weighted period results and current-settings historical interpretation. Require protocol `2.0`; older daemons must be updated.
+- Keep activity metrics independent and leave Review chart gaps for unassessed days.
 - Add the Crona logo to Glance, keep its actions in one row, center the day switcher, and hide day navigation during active sessions.
 - Combine issue actions in an Add Issue menu and rename Capture to Bulk Add Issues.
 - Use a continuous worked-time heatmap: progressive green through eight hours, yellow at sixteen, and red at twenty-four, with stronger short-day contrast.
-- Require daemon protocol `1.8` for shared calendar heatmap and metric settings.
 
 ### Fixed
 
+- Reconcile settings before refreshing alignment and reject stale responses after settings, timezone or date changes.
+- Reload alignment when reopening Review, preserve successful results when retrying another endpoint, and keep visible calendar dates cached.
+- Stop calendar loading indicators on failures and offer retries. Keep future and padding cells free of score indicators.
+- Reject malformed reporting timestamps and suppress scores for unknown statuses.
 - Show Away calendar dates with a walking icon, Away label, and a distinct green background, without scores, worked time, or activity shading, even when cached data exists.
 
 ## [1.1.0-beta.8] - 2026-11-26

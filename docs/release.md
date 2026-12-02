@@ -61,9 +61,19 @@ Generate the Sparkle key pair once with Sparkle's `generate_keys` tool. Store th
 
 ## 1.1.0 beta preparation
 
-The next release is `v1.1.0-beta.9`. Xcode uses marketing version `1.1.0` and build `27` for the app and test targets. The release workflow injects `1.1.0-beta.9` as the semantic release version from the tag. Build `27` follows beta.8's build `26` to preserve Sparkle appcast ordering.
+The next release is `v1.1.0-beta.9` (prepared 2026-12-02; not tagged or published). Xcode uses marketing version `1.1.0` and build `27` for the app and test targets. The release workflow injects `1.1.0-beta.9` as the semantic release version from the tag. Build `27` follows beta.8's build `26` to preserve Sparkle appcast ordering.
 
 See the [beta.9 release notes](release-notes/v1.1.0-beta.9.md) and [changelog](changelog.md). This beta requires daemon protocol `2.0` for Day Alignment and shared calendar settings.
+
+### Preparation status
+
+- Release metadata: `1.1.0-beta.9`, marketing version `1.1.0`, build `27`.
+- Compatibility: daemon protocol `2.0`, algorithm `day_alignment_v2`.
+- Latest published version checked during preparation: `v1.1.0-beta.8` (build `26`). Beta.9 has not been published; no additional version increment is needed.
+- Release-optimized unit suite passed all 554 tests with `-parallel-testing-enabled NO`; log: `/private/tmp/crona-beta9-release-tests-serial.log`. The first parallel run had one socket-timeout expectation failure amid scheduling outliers; the socket suite passed in isolation and the full serial rerun passed. No product code was changed for that failure.
+- Core protocol and Day Alignment tests passed against core `617588e6`: `go test -tags=e2e ./shared/types ./kernel/internal/core/commands ./kernel/e2e -run 'DayAlignment|Alignment' -count=1`.
+- Debug integration validation is recorded in [Day Alignment validation](superpowers/2026-12-01-day-alignment-validation.md).
+- Signing, universal archive, notarization, Sparkle signatures and final DMG validation are performed by the tag-triggered release workflow; local tests do not establish those results.
 
 ## Cutting a Release
 
