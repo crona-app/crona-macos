@@ -39,6 +39,10 @@ final class IssueCaptureModel: ObservableObject {
         parseTask?.cancel()
     }
 
+    var needsIssueBullets: Bool {
+        parsedText == text && proposals.isEmpty && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var importableCount: Int { proposals.filter(\.isImportable).count }
 
     var canImport: Bool {
@@ -108,6 +112,7 @@ final class IssueCaptureModel: ObservableObject {
             proposals = []
             parsedText = nil
             isParsing = false
+            errorMessage = nil
             return
         }
         isParsing = true

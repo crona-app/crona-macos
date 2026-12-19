@@ -276,7 +276,8 @@ final class CronaDaemonClient {
     }
 
     func parseCapture(text: String) async throws -> [CronaCaptureProposal] {
-        try await request(method: "issue.capture.parse", params: AnyEncodable(CronaCaptureParseRequest(text: text)))
+        // The daemon serializes its empty proposal slice as null.
+        try await requestOptional(method: "issue.capture.parse", params: AnyEncodable(CronaCaptureParseRequest(text: text))) ?? []
     }
 
     func importCapture(_ proposals: [CronaCaptureProposal]) async throws -> CronaCaptureImportResult {

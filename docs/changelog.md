@@ -4,6 +4,12 @@ All notable changes to **Crona for macOS** are documented here.
 
 ## Unreleased
 
+## [1.1.0-beta.10] - 2026-12-19
+
+### Fixed
+
+- Handle empty Bulk Add Issues parse results without an invalid-response error, clear stale errors when input is emptied, and explain the `- ` issue-line format when no issues are recognized.
+
 ## [1.1.0-beta.9] - 2026-12-02
 
 ### Added

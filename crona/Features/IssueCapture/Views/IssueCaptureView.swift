@@ -100,6 +100,12 @@ struct IssueCaptureView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
 
+            if issueCapture.needsIssueBullets {
+                Text("Start each issue on a new line with '- '.")
+                    .font(.caption)
+                    .foregroundStyle(PopupVisualTheme.secondaryText)
+            }
+
             if let error = issueCapture.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)

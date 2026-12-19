@@ -107,6 +107,7 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
     var captureProposalsFixture: [[String: Any]] = []
     var failCaptureImport = false
     var failCaptureParse = false
+    var captureParseReturnsNull = false
     var tagsFixture: [[String: Any]] = []
     var failTagList = false
     var failListAllIssues = false
@@ -294,7 +295,7 @@ final class IssueCreatorTestTransport: CronaDaemonTransport {
             result = ["ok": true]
         case "issue.capture.parse":
             if failCaptureParse { throw NSError(domain: "IssueCaptureTests", code: 2) }
-            result = captureProposalsFixture
+            result = captureParseReturnsNull ? NSNull() : captureProposalsFixture
         case "issue.capture.import":
             if suspendCaptureImport {
                 await withCheckedContinuation { captureImportContinuation = $0 }

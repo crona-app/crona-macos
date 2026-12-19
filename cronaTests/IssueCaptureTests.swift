@@ -193,6 +193,37 @@ final class IssueCaptureTests: DaemonTestCase {
         XCTAssertTrue(model.isPresented)
     }
 
+    func testNoRecognizedLinesDecodesNullAsEmptyProposals() async throws {
+        let (model, transport) = try await makeCapture()
+        transport.captureParseReturnsNull = true
+        model.text = "Plain text without a bullet"
+        await model.parseNow()
+        XCTAssertTrue(model.proposals.isEmpty)
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(model.isParsing)
+        XCTAssertFalse(model.canImport)
+        XCTAssertTrue(model.needsIssueBullets)
+        transport.captureParseReturnsNull = false
+        model.text = "- One\n- Two"
+        await model.parseNow()
+        XCTAssertEqual(model.proposals.count, 2)
+        XCTAssertTrue(model.canImport)
+        XCTAssertFalse(model.needsIssueBullets)
+    }
+
+    func testClearingTextClearsPreviousParseError() async throws {
+        let (model, transport) = try await makeCapture()
+        transport.failCaptureParse = true
+        model.text = "- One"
+        await model.parseNow()
+        XCTAssertNotNil(model.errorMessage)
+        model.text = ""
+        await model.parseNow()
+        XCTAssertNil(model.errorMessage)
+        XCTAssertFalse(model.isParsing)
+        XCTAssertTrue(model.proposals.isEmpty)
+    }
+
     func testImportButtonTitle() {
         XCTAssertEqual(IssueCaptureModel.importButtonTitle(count: 0), "Import 0 Issues")
         XCTAssertEqual(IssueCaptureModel.importButtonTitle(count: 1), "Import 1 Issue")
