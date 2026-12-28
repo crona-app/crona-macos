@@ -13,7 +13,7 @@ struct TimerHUDExpandedView<Actions: View>: View {
             HStack(alignment: .top) {
                 Text(state.activeFocusTitle ?? "Quick Session").font(.headline).lineLimit(2)
                 Spacer(minLength: 8)
-                Button(action: collapse) { Image(systemName: "chevron.down") }
+                Button(action: collapse) { Image(systemName: "arrow.down.right.and.arrow.up.left") }
                     .buttonStyle(.plain).help("Collapse timer")
             }
             HStack(spacing: 12) {

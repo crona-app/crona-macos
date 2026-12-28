@@ -59,18 +59,18 @@ Repository secrets:
 
 Generate the Sparkle key pair once with Sparkle's `generate_keys` tool. Store the public key in the repository variable and the private key in the repository secret. Keep the same key for future releases.
 
-## 1.1.0 beta preparation
+## 1.1.0 stable preparation
 
-The next release is `v1.1.0-beta.10` (prepared 2026-12-19; not tagged). Xcode uses marketing version `1.1.0` and build `28` for the app and test targets. The release workflow injects `1.1.0-beta.10` as the semantic release version from the tag. Build `28` follows beta.9's build `27` to preserve Sparkle appcast ordering.
+The stable release is `v1.1.0`. Xcode uses marketing version `1.1.0` and build `29` for the app and test targets. Build `29` follows beta.10's build `28` to preserve Sparkle appcast ordering.
 
-See the [beta.10 release notes](release-notes/v1.1.0-beta.10.md) and [changelog](changelog.md). This beta fixes empty-result and stale-error handling in Bulk Add Issues and retains the daemon protocol `2.0` requirement.
+See the [v1.1.0 release notes](release-notes/v1.1.0.md) and [changelog](changelog.md). The release requires daemon protocol `2.0` and `day_alignment_v2`.
 
 ### Preparation status
 
-- Release metadata: `1.1.0-beta.10`, marketing version `1.1.0`, build `28`.
+- Release metadata: `1.1.0`, marketing version `1.1.0`, build `29`, stable channel.
 - Compatibility: daemon protocol `2.0`, algorithm `day_alignment_v2`.
 - Bulk Add regression tests reproduced both the empty-result error and stale error on cleared input before the fix. The Debug unit suite passed all 555 tests afterward; typing, preview recovery and importing two issues were verified with an isolated Debug app and disposable daemon.
-- Release-optimized unit suite passed all 556 tests with zero failures; log: `/private/tmp/crona-beta10-release-tests.log`.
+- The v1.1.0 Release unit suite and remaining pre-release checks are pending.
 - Signing, universal archive, notarization, Sparkle signatures and final DMG validation are performed by the tag-triggered release workflow; local tests do not establish those results.
 
 ## Cutting a Release

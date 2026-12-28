@@ -66,7 +66,7 @@ The app currently ships with these base config values:
 - `CRONA_DAEMON_LABEL = crona`
 - `CRONA_KERNEL_EXECUTABLE = crona-daemon`
 - `CRONA_KERNEL_DEV_EXECUTABLE = crona-daemon-dev`
-- `CRONA_RELEASE_CHANNEL = beta`
-- `CRONA_RELEASE_VERSION = 1.1.0-beta.9`
+- `CRONA_RELEASE_CHANNEL = stable`
+- `CRONA_RELEASE_VERSION = 1.1.0`
 
 Those values come from the Xcode config files in [`Config`](../Config).
